@@ -3,56 +3,85 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Daily Mental Math</title>
+<title>Mind Math</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800&display=swap">
 <style>
-:root{--bg:#eef2f4;--fg:#14232b;--mut:#587079;--card:#fff;--line:#d3dde1;--acc:#0b7a75;--accfg:#fff;--slow:#b45309;--me:#d9f0ee;
+:root{--bg:#fff;--fg:#3c3c3c;--mut:#777;--card:#fff;--line:#e5e5e5;--g:#43a000;--gd:#347d00;--b:#1c9fe0;--bd:#1580b8;--o:#d97800;--me:#e5f6d3;--soft:#f4f4f4;
 padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root{--bg:#10181c;--fg:#e6eef1;--mut:#8aa3ac;--card:#18242a;--line:#2a3a42;--acc:#3cc4bb;--accfg:#06201e;--slow:#f0a04b;--me:#1d3a3a}}
+@media (prefers-color-scheme:dark){:root{--bg:#131f24;--fg:#f1f7fb;--mut:#92a6b0;--card:#202f36;--line:#37464f;--g:#58cc02;--gd:#43a000;--b:#49c0f8;--bd:#1899d6;--o:#ffb020;--me:#26421a;--soft:#1b2a31}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:560px;margin:0 auto;padding:20px 16px 48px}
-h1{font-size:22px;margin:0}h2{font-size:17px;margin:24px 0 8px}p{margin:0 0 12px}
-.mut{color:var(--mut);font-size:14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:12px}
-button{font:600 16px system-ui,sans-serif;padding:12px 18px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:var(--accfg);cursor:pointer}
-button.sec{background:transparent;color:var(--acc)}
-input{font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);width:100%}
-button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+body{margin:0;background:var(--bg);color:var(--fg);font:700 16px/1.45 Nunito,system-ui,-apple-system,sans-serif}
+main{max-width:520px;margin:0 auto;padding:16px 16px 56px}
+h2{font-size:19px;margin:26px 0 10px;font-weight:800}
+p{margin:0 0 10px}.mut{color:var(--mut);font-size:14px;font-weight:600}.c{text-align:center}
+.card{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+button{font:800 16px Nunito,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.6px;width:100%;padding:14px 18px;border-radius:14px;border:0;border-bottom:4px solid var(--gd);background:var(--g);color:#fff;cursor:pointer}
+button:active{transform:translateY(2px);border-bottom-width:2px}
+button.blue{background:var(--b);border-bottom-color:var(--bd);color:#fff}
+button.ghost{background:transparent;color:var(--b);border:2px solid var(--line);border-bottom-width:4px;width:auto}
+button.sm{padding:8px 12px;font-size:13px}
+input[type=text],input[type=password],input[type=number]{font:inherit;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--soft);color:var(--fg);width:100%}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--g)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--b);outline-offset:2px}
 table{width:100%;border-collapse:collapse;font-size:15px}
-th,td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
+th,td{text-align:left;padding:7px 4px;border-bottom:2px solid var(--line)}th{color:var(--mut);font-size:13px}
 .n{text-align:right;font-variant-numeric:tabular-nums}
 tr.me td{background:var(--me)}
-.hud{display:flex;justify-content:space-between;font-family:ui-monospace,Menlo,monospace;color:var(--mut)}
-.prob{font:500 44px ui-monospace,Menlo,monospace;text-align:center;margin:32px 0 16px}
-#ans{font:500 36px ui-monospace,Menlo,monospace;text-align:center;border:2px solid var(--acc);background:var(--card)}
-.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:16px}
-.big{font:500 40px ui-monospace,Menlo,monospace}
-.warn{color:var(--slow);font-weight:600}
+.top{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.logo{font-weight:800;font-size:22px;color:var(--g);flex:1;user-select:none}
+.pill{border:2px solid var(--line);border-radius:20px;padding:4px 12px;color:var(--o);font-weight:800}
+.hero{background:var(--g);color:#fff;border:0;border-bottom:6px solid var(--gd)}
+.hero .mut{color:#eaffd6}.hero button{background:#fff;color:var(--gd);border-bottom-color:#cfe9b8}
+.big{font-size:44px;font-weight:800;line-height:1.1}
+.warn{color:var(--o);font-weight:800}
+.row2{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0}.row2 input[type=number]{width:90px}
+.qtop{display:flex;align-items:center;gap:12px}.pbar{flex:1;height:16px;background:var(--line);border-radius:10px;overflow:hidden}
+.pbar i{display:block;height:100%;width:0;background:var(--g);border-radius:10px;transition:width .2s}
+.el{min-width:44px;text-align:right;color:var(--mut);font-weight:800}
+.prob{font-size:52px;font-weight:800;text-align:center;margin:44px 0 20px}
+#ans{font:800 38px Nunito,sans-serif;text-align:center;border-color:var(--b)}
+.tip{border-left:6px solid var(--o);padding:2px 0 2px 12px;margin:0 0 12px}.tip b{display:block}
+.good{color:var(--g);font-weight:800}
+@media (prefers-reduced-motion:no-preference){.pop{animation:pop .35s ease-out}.shake{animation:shake .25s}@keyframes pop{from{transform:scale(.9);opacity:.2}}@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}}
 </style>
 </head>
 <body>
 <main id="app"></main>
 <script>
 /* ====== SETUP: paste your two Supabase values between the quotes ====== */
-const SUPABASE_URL = 'https://laxttgxwcfzbqiblirrq.supabase.co';
+const SUPABASE_URL = 'https://laxttgxwcfzbqiblirrq.supabase.co/rest/v1/';
 const SUPABASE_KEY = 'sb_publishable_wn4OkE7JeObpjn4nX-IZ3w_AlN_FyY1';
 /* ====================================================================== */
 
-const MISS_PENALTY = 3; // seconds added per wrong answer
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const CATN = { add: 'Addition', sub: 'Subtraction', mult: 'Times tables', mult2: '2-digit × 1-digit', div: 'Division', square: 'Squares' };
-let user = '';
-try { user = localStorage.getItem('mq_user') || ''; } catch (e) {}
-// Everyone gets the same quiz; the day rolls over at midnight US Eastern.
+const f1 = x => x.toFixed(1), avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+const r0 = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const median = a => { const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : 0; };
+const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+let user = lsGet('mq_user', ''), SN = 0, taps = 0;
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+const isMe = n => n.toLowerCase() === user.toLowerCase();
+const CATN = { add: 'Addition', sub: 'Subtraction', mult: 'Times tables', mult2: '2-digit × 1-digit', div: 'Division', square: 'Squares' };
 
 async function api(path, opt = {}) {
   const h = { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' };
   if (SUPABASE_KEY.startsWith('eyJ')) h.Authorization = 'Bearer ' + SUPABASE_KEY;
   const r = await fetch(SUPABASE_URL + '/rest/v1/' + path, { ...opt, headers: { ...h, ...(opt.headers || {}) } });
-  if (!r.ok) { const e = new Error((await r.text()) || r.status); e.status = r.status; throw e; }
-  return r.status === 201 || r.status === 204 ? null : r.json();
+  const t = await r.text();
+  if (!r.ok) { let m = t; try { m = JSON.parse(t).message || t; } catch (e) {} const e = new Error(m || r.status); e.status = r.status; throw e; }
+  return t ? JSON.parse(t) : null;
+}
+
+/* ---- settings (editable from the hidden admin screen) ---- */
+const DEF = { counts: { add: 5, sub: 5, mult: 10, mult2: 3, div: 5, square: 2 },
+  r: { addMin: 12, addMax: 99, multMin: 2, multMax: 12, m2aMin: 12, m2aMax: 49, m2bMin: 3, m2bMax: 9, divMin: 3, divMax: 12, sqMin: 13, sqMax: 25 }, penalty: 3 };
+let CFG = DEF;
+async function loadCfg() {
+  try { const r = await api('settings?select=config&id=eq.1'); const c = (r[0] && r[0].config) || {};
+    CFG = { counts: { ...DEF.counts, ...c.counts }, r: { ...DEF.r, ...c.r }, penalty: c.penalty ?? DEF.penalty };
+  } catch (e) { CFG = DEF; }
 }
 
 /* ---- seeded daily quiz ---- */
@@ -63,134 +92,213 @@ function rng(seed) {
   return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
 function makeQuiz(date) {
-  const R = rng('mm-' + date), ri = (a, b) => a + Math.floor(R() * (b - a + 1)), q = [];
-  const add = (c, t, a) => q.push({ c, t, a });
-  for (let i = 0; i < 5; i++) { const a = ri(12, 99), b = ri(12, 99); add('add', a + ' + ' + b, a + b); }
-  for (let i = 0; i < 5; i++) { const x = ri(40, 150), y = ri(11, x - 11); add('sub', x + ' − ' + y, x - y); }
-  for (let i = 0; i < 10; i++) { const a = ri(2, 12), b = ri(2, 12); add('mult', a + ' × ' + b, a * b); }
-  for (let i = 0; i < 3; i++) { const a = ri(12, 49), b = ri(3, 9); add('mult2', a + ' × ' + b, a * b); }
-  for (let i = 0; i < 5; i++) { const d = ri(3, 12), k = ri(3, 12); add('div', d * k + ' ÷ ' + d, k); }
-  for (let i = 0; i < 2; i++) { const n = ri(13, 25); add('square', n + '²', n * n); }
-  for (let i = q.length - 1; i > 0; i--) { const j = ri(0, i); [q[i], q[j]] = [q[j], q[i]]; }
+  const R = rng('mm-' + date), n = (a, b) => a + Math.floor(R() * (b - a + 1)), q = [], r = CFG.r, K = CFG.counts;
+  const rep = (c, f) => { for (let i = 0; i < (K[c] || 0); i++) { const [t, a] = f(); q.push({ c, t, a }); } };
+  rep('add', () => { const a = n(r.addMin, r.addMax), b = n(r.addMin, r.addMax); return [a + ' + ' + b, a + b]; });
+  rep('sub', () => { const a = n(r.addMin, r.addMax), b = n(r.addMin, r.addMax); return [(a + b) + ' − ' + a, b]; });
+  rep('mult', () => { const a = n(r.multMin, r.multMax), b = n(r.multMin, r.multMax); return [a + ' × ' + b, a * b]; });
+  rep('mult2', () => { const a = n(r.m2aMin, r.m2aMax), b = n(r.m2bMin, r.m2bMax); return [a + ' × ' + b, a * b]; });
+  rep('div', () => { const d = n(r.divMin, r.divMax), k = n(r.divMin, r.divMax); return [d * k + ' ÷ ' + d, k]; });
+  rep('square', () => { const m = n(r.sqMin, r.sqMax); return [m + '²', m * m]; });
+  for (let i = q.length - 1; i > 0; i--) { const j = n(0, i); [q[i], q[j]] = [q[j], q[i]]; }
   return q;
 }
 
+/* ---- shared quiz runner (daily + practice) ---- */
+function run(next, o, done) {
+  let cur, t0, miss = 0; const log = [], T = performance.now();
+  $('#app').innerHTML = '<div class="qtop"><button class="ghost sm" id="qx" aria-label="Quit">✕</button><div class="pbar"><i id="pg"></i></div><span class="el" id="el"></span></div><div class="prob" id="pb"></div><input id="ans" type="text" inputmode="numeric" autocomplete="off" aria-label="Answer"><p class="mut c" style="margin-top:12px">Correct answers submit themselves.</p>';
+  const fin = save => { clearInterval(window._tk); done(save ? log : null); };
+  const nx = () => { cur = next(log.length); if (!cur) return fin(true); $('#pb').textContent = cur.t; $('#ans').value = ''; $('#ans').focus(); miss = 0; t0 = performance.now(); };
+  $('#ans').addEventListener('input', e => {
+    const v = e.target.value.trim();
+    if (v === String(cur.a)) { log.push({ c: cur.c, t: +((performance.now() - t0) / 1000).toFixed(2), m: miss, x: cur.t }); nx(); }
+    else if (v.length >= String(cur.a).length) { miss++; e.target.value = ''; e.target.classList.add('shake'); setTimeout(() => e.target.classList.remove('shake'), 300); }
+  });
+  $('#qx').onclick = () => fin(!!o.secs && log.length > 0);
+  clearInterval(window._tk);
+  window._tk = setInterval(() => {
+    const e = (performance.now() - T) / 1000;
+    $('#el').textContent = o.secs ? Math.max(0, Math.ceil(o.secs - e)) + 's' : f1(e) + 's';
+    $('#pg').style.width = Math.min(100, (o.secs ? e / o.secs : log.length / o.n) * 100) + '%';
+    if (o.secs && e >= o.secs) fin(true);
+  }, 100);
+  nx();
+}
+
 /* ---- screens ---- */
+function shell(inner) {
+  $('#app').innerHTML = '<div class="top"><div class="logo" id="logo">➗ Mind Math</div><span class="pill">🔥 ' + SN + '</span><button class="ghost sm" id="chg">' + esc(user) + '</button></div>' + inner;
+  $('#chg').onclick = () => nameScreen();
+  $('#logo').onclick = () => { if (++taps >= 5) { taps = 0; admin(); } else setTimeout(() => taps = 0, 2500); };
+}
 function nameScreen(msg) {
-  $('#app').innerHTML = '<h1>Daily mental math</h1><p class="mut">30 questions, the same for everyone each day. Pick a username to join the leaderboard and track your progress.</p>' +
-    '<div class="card"><input id="nm" placeholder="Username (letters, numbers, _)" maxlength="20" autocomplete="off" value="' + esc(user) + '">' +
-    '<p class="warn" style="margin:8px 0 0">' + esc(msg || '') + '</p></div><button id="go">Continue</button>';
+  $('#app').innerHTML = '<div class="logo" style="margin:24px 0 8px;font-size:30px">➗ Mind Math</div><p class="mut">A new set of mental math questions every day, the same for everyone. Pick a username to join the leaderboard and track your progress.</p><div class="card"><input id="nm" type="text" placeholder="Username (letters, numbers, _)" maxlength="20" autocomplete="off" value="' + esc(user) + '"><p class="warn" style="margin:8px 0 0">' + esc(msg || '') + '</p></div><button id="go">Let’s go</button>';
   $('#go').onclick = () => {
     const v = $('#nm').value.trim();
     if (!/^[A-Za-z0-9_]{2,20}$/.test(v)) return nameScreen('Use 2 to 20 letters, numbers or underscores.');
-    user = v; try { localStorage.setItem('mq_user', v); } catch (e) {}
-    home();
+    user = v; lsSet('mq_user', v); home();
   };
 }
-
-const median = a => { const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : 0; };
-const f1 = x => x.toFixed(1);
-const isMe = n => n.toLowerCase() === user.toLowerCase();
+function streak(dates) {
+  const s = new Set(dates); const d = new Date(today + 'T12:00:00Z'); if (!s.has(today)) d.setUTCDate(d.getUTCDate() - 1);
+  let n = 0; while (s.has(d.toISOString().slice(0, 10))) { n++; d.setUTCDate(d.getUTCDate() - 1); } return n;
+}
 
 async function home() {
-  const app = $('#app');
-  const head = '<div class="top"><h1>Daily mental math</h1><button class="sec" id="chg">' + esc(user) + ' (change)</button></div>';
-  app.innerHTML = head + '<p class="mut">Loading…</p>';
-  $('#chg').onclick = () => nameScreen();
+  shell('<p class="mut c">Loading…</p>');
   let rows;
   try {
     if (SUPABASE_URL.startsWith('PASTE')) throw new Error('Not set up yet: paste your Supabase URL and key at the top of index.html.');
+    await loadCfg();
     const d = new Date(today + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 30);
     rows = await api('scores?select=username,quiz_date,score,total_seconds,misses,detail&quiz_date=gte.' + d.toISOString().slice(0, 10) + '&order=quiz_date.desc&limit=1000');
   } catch (e) {
-    app.innerHTML = head + '<div class="card"><b>Can’t reach the scoreboard.</b><p class="mut" style="margin:6px 0 0">' + esc(e.message) + '</p></div>';
-    $('#chg').onclick = () => nameScreen();
-    return;
+    shell('<div class="card"><b>Can’t reach the scoreboard.</b><p class="mut" style="margin:6px 0 0">' + esc(e.message) + '</p></div><button class="blue" id="pr">Practice anyway</button>');
+    $('#pr').onclick = () => practice(); return;
   }
-  const by = {};
-  rows.forEach(r => (by[r.quiz_date] = by[r.quiz_date] || []).push(r));
+  const by = {}; rows.forEach(r => (by[r.quiz_date] = by[r.quiz_date] || []).push(r));
   Object.values(by).forEach(a => a.sort((x, y) => x.score - y.score));
-  const tr = by[today] || [];
-  const mine = tr.find(r => isMe(r.username));
+  const tr = by[today] || [], mine = tr.find(r => isMe(r.username));
+  SN = streak(rows.filter(r => isMe(r.username)).map(r => r.quiz_date));
+  const nq = Object.values(CFG.counts).reduce((a, b) => a + b, 0);
 
-  let h = head + '<div class="card">';
-  if (mine) h += '<p class="mut" style="margin:0">Today’s result</p><div class="big">' + f1(+mine.score) + ' s</div><p class="mut" style="margin:6px 0 0">Rank ' + (tr.indexOf(mine) + 1) + ' of ' + tr.length + '. Time ' + f1(+mine.total_seconds) + ' s plus ' + mine.misses + ' wrong × ' + MISS_PENALTY + ' s. A new quiz starts at midnight US Eastern.</p>';
-  else h += '<b>Today’s quiz is ready</b><p class="mut">30 questions. Wrong answers add ' + MISS_PENALTY + ' seconds each. You can play once per day.</p><button id="play">Start today’s quiz</button>';
-  h += '</div>';
+  let h = '<div class="card hero pop">';
+  if (mine) h += '<p class="mut" style="margin:0">Today’s result</p><div class="big">' + f1(+mine.score) + ' s</div><p class="mut" style="margin:6px 0 0">Rank ' + (tr.indexOf(mine) + 1) + ' of ' + tr.length + '. Time ' + f1(+mine.total_seconds) + ' s plus ' + mine.misses + ' wrong × ' + CFG.penalty + ' s. New quiz at midnight US Eastern.</p>';
+  else h += '<div class="big" style="font-size:28px">Daily quiz</div><p class="mut">' + nq + ' questions. Wrong answers add ' + CFG.penalty + ' s. One scored try per day.</p><button id="play">Start today’s quiz</button>';
+  h += '</div><button class="blue" id="pr">Practice</button>';
 
   h += '<h2>Today’s leaderboard</h2><div class="card">' + (tr.length ? '<table><tr><th>#</th><th>Name</th><th class="n">Score</th><th class="n">Wrong</th></tr>' +
     tr.map((r, i) => '<tr class="' + (isMe(r.username) ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + esc(r.username) + '</td><td class="n">' + f1(+r.score) + ' s</td><td class="n">' + r.misses + '</td></tr>').join('') + '</table>' : '<p class="mut" style="margin:0">No scores yet today. Be the first.</p>') + '</div>';
 
-  // 7-day standings
-  const wk = new Date(today + 'T12:00:00Z'); wk.setUTCDate(wk.getUTCDate() - 6); const wkS = wk.toISOString().slice(0, 10);
-  const u = {};
+  const wk = new Date(today + 'T12:00:00Z'); wk.setUTCDate(wk.getUTCDate() - 6); const wkS = wk.toISOString().slice(0, 10), u = {};
   rows.filter(r => r.quiz_date >= wkS).forEach(r => { const k = r.username.toLowerCase(); (u[k] = u[k] || { n: r.username, s: [] }).s.push(+r.score); });
-  const wl = Object.values(u).filter(x => x.s.length >= 2).map(x => ({ n: x.n, avg: x.s.reduce((a, b) => a + b, 0) / x.s.length, p: x.s.length })).sort((a, b) => a.avg - b.avg);
+  const wl = Object.values(u).filter(x => x.s.length >= 2).map(x => ({ n: x.n, a: avg(x.s), p: x.s.length })).sort((a, b) => a.a - b.a);
   h += '<h2>Last 7 days</h2><div class="card">' + (wl.length ? '<table><tr><th>#</th><th>Name</th><th class="n">Average</th><th class="n">Days</th></tr>' +
-    wl.map((r, i) => '<tr class="' + (isMe(r.n) ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + esc(r.n) + '</td><td class="n">' + f1(r.avg) + ' s</td><td class="n">' + r.p + '</td></tr>').join('') + '</table>' : '<p class="mut" style="margin:0">Shows players with at least 2 days played this week.</p>') + '</div>';
+    wl.map((r, i) => '<tr class="' + (isMe(r.n) ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + esc(r.n) + '</td><td class="n">' + f1(r.a) + ' s</td><td class="n">' + r.p + '</td></tr>').join('') + '</table>' : '<p class="mut" style="margin:0">Shows players with at least 2 days this week.</p>') + '</div>';
 
-  // my progress
-  const dates = Object.keys(by).sort();
-  const myDays = dates.map(d => { const a = by[d], m = a.find(r => isMe(r.username)); return m ? { d, s: +m.score, rank: a.indexOf(m) + 1, n: a.length, med: median(a.map(r => +r.score)), best: +a[0].score } : null; }).filter(Boolean);
+  const myDays = Object.keys(by).sort().map(d => { const a = by[d], m = a.find(r => isMe(r.username)); return m ? { d, s: +m.score, rank: a.indexOf(m) + 1, n: a.length, med: median(a.map(r => +r.score)) } : null; }).filter(Boolean);
   h += '<h2>My progress</h2>';
-  if (!myDays.length) h += '<div class="card"><p class="mut" style="margin:0">Play a quiz to start tracking your progress against the field.</p></div>';
+  if (!myDays.length) h += '<div class="card"><p class="mut" style="margin:0">Play a daily quiz to start tracking your progress against the field.</p></div>';
   else {
     if (myDays.length > 1) {
-      const W = 320, H = 130, P = 28, mx = Math.max(...myDays.map(x => Math.max(x.s, x.med))) * 1.1, mn = Math.min(...myDays.map(x => Math.min(x.s, x.best))) * 0.9;
+      const W = 320, H = 130, P = 28, mx = Math.max(...myDays.map(x => Math.max(x.s, x.med))) * 1.1, mn = Math.min(...myDays.map(x => Math.min(x.s, x.med))) * 0.9;
       const px = i => P + i * (W - P - 10) / (myDays.length - 1), py = v => 10 + (1 - (v - mn) / (mx - mn || 1)) * (H - 30);
-      const line = (k, c) => '<polyline fill="none" stroke="' + c + '" stroke-width="2.5" points="' + myDays.map((x, i) => px(i) + ',' + py(x[k])).join(' ') + '"/>';
-      h += '<div class="card"><svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Your score versus the field median"><line x1="' + P + '" y1="' + (H - 18) + '" x2="' + W + '" y2="' + (H - 18) + '" stroke="var(--line)"/>' +
-        line('med', 'var(--mut)') + line('s', 'var(--acc)') + '<text x="' + P + '" y="' + (H - 4) + '" font-size="10" fill="var(--mut)">' + myDays[0].d.slice(5) + '</text><text x="' + W + '" y="' + (H - 4) + '" font-size="10" text-anchor="end" fill="var(--mut)">' + myDays[myDays.length - 1].d.slice(5) + '</text></svg>' +
-        '<p class="mut" style="margin:4px 0 0"><span style="color:var(--acc)">Teal</span> is your score, grey is the median player. Lower is better.</p></div>';
+      const line = (k, c) => '<polyline fill="none" stroke="' + c + '" stroke-width="3" stroke-linecap="round" points="' + myDays.map((x, i) => px(i) + ',' + py(x[k])).join(' ') + '"/>';
+      h += '<div class="card"><svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Your score versus the median player"><line x1="' + P + '" y1="' + (H - 18) + '" x2="' + W + '" y2="' + (H - 18) + '" stroke="var(--line)" stroke-width="2"/>' + line('med', 'var(--mut)') + line('s', 'var(--g)') +
+        '<text x="' + P + '" y="' + (H - 4) + '" font-size="10" fill="var(--mut)">' + myDays[0].d.slice(5) + '</text><text x="' + W + '" y="' + (H - 4) + '" font-size="10" text-anchor="end" fill="var(--mut)">' + myDays[myDays.length - 1].d.slice(5) + '</text></svg><p class="mut" style="margin:4px 0 0"><span class="good">Green</span> is you, grey is the median player. Lower is better.</p></div>';
     }
-    h += '<div class="card"><table><tr><th>Day</th><th class="n">You</th><th class="n">Median</th><th class="n">Rank</th></tr>' +
-      myDays.slice().reverse().map(x => '<tr><td>' + x.d.slice(5) + '</td><td class="n">' + f1(x.s) + ' s</td><td class="n">' + f1(x.med) + ' s</td><td class="n">' + x.rank + '/' + x.n + '</td></tr>').join('') + '</table></div>';
-    // category comparison
-    const agg = (rs) => { const o = {}; rs.forEach(r => (r.detail || []).forEach(q => { const c = o[q.c] = o[q.c] || { t: 0, n: 0 }; c.t += q.t; c.n++; })); return o; };
+    h += '<div class="card"><table><tr><th>Day</th><th class="n">You</th><th class="n">Median</th><th class="n">Rank</th></tr>' + myDays.slice().reverse().slice(0, 14).map(x => '<tr><td>' + x.d.slice(5) + '</td><td class="n">' + f1(x.s) + ' s</td><td class="n">' + f1(x.med) + ' s</td><td class="n">' + x.rank + '/' + x.n + '</td></tr>').join('') + '</table></div>';
+    const agg = rs => { const o = {}; rs.forEach(r => (r.detail || []).forEach(q => { const c = o[q.c] = o[q.c] || { t: 0, n: 0 }; c.t += q.t; c.n++; })); return o; };
     const me = agg(rows.filter(r => isMe(r.username))), all = agg(rows);
-    h += '<h2>Where you’re slower than the field</h2><div class="card"><table><tr><th>Type</th><th class="n">You</th><th class="n">Everyone</th></tr>' +
-      Object.keys(CATN).filter(k => me[k]).map(k => { const a = me[k].t / me[k].n, b = all[k].t / all[k].n; return '<tr><td>' + CATN[k] + '</td><td class="n' + (a > b * 1.15 ? ' warn' : '') + '">' + f1(a) + ' s</td><td class="n">' + f1(b) + ' s</td></tr>'; }).join('') + '</table><p class="mut" style="margin:8px 0 0">Average seconds per question over the last 30 days. Orange means at least 15% slower than everyone.</p></div>';
+    h += '<h2>Where you’re slower than everyone</h2><div class="card"><table><tr><th>Type</th><th class="n">You</th><th class="n">Everyone</th></tr>' + Object.keys(CATN).filter(k => me[k]).map(k => { const a = me[k].t / me[k].n, b = all[k].t / all[k].n; return '<tr><td>' + CATN[k] + '</td><td class="n' + (a > b * 1.15 ? ' warn' : '') + '">' + f1(a) + ' s</td><td class="n">' + f1(b) + ' s</td></tr>'; }).join('') + '</table><p class="mut" style="margin:8px 0 0">Average seconds per question, last 30 days. Orange means 15% or more slower than everyone.</p></div>';
   }
-  app.innerHTML = h;
-  $('#chg').onclick = () => nameScreen();
-  if ($('#play')) $('#play').onclick = startQuiz;
+  shell(h);
+  $('#pr').onclick = () => practice();
+  if ($('#play')) $('#play').onclick = () => {
+    const Q = makeQuiz(today);
+    run(i => Q[i], { n: Q.length }, async log => {
+      if (!log) return home();
+      const total = log.reduce((s, x) => s + x.t, 0), misses = log.reduce((s, x) => s + x.m, 0), score = total + misses * CFG.penalty;
+      $('#app').innerHTML = '<p class="mut c" style="margin-top:80px">Saving your score…</p>';
+      try { await api('scores', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ username: user, quiz_date: today, total_seconds: +total.toFixed(2), misses, score: +score.toFixed(2), detail: log.map(({ c, t, m }) => ({ c, t, m })) }) }); }
+      catch (e) { if (e.status !== 409) { shell('<div class="card"><b>Couldn’t save your score.</b><p class="mut">' + esc(e.message) + '</p></div><button id="b">Back</button>'); $('#b').onclick = home; return; } }
+      home();
+    });
+  };
 }
 
-/* ---- quiz ---- */
-let Q, qi, t0, miss, log;
-function startQuiz() {
-  Q = makeQuiz(today); qi = 0; log = [];
-  $('#app').innerHTML = '<div class="hud"><span id="pr"></span><span id="el"></span></div><div class="prob" id="pb"></div><input id="ans" inputmode="numeric" autocomplete="off" aria-label="Answer"><p class="mut" style="text-align:center;margin-top:12px">Correct answers submit themselves.</p>';
-  $('#ans').addEventListener('input', onIn);
-  const T = performance.now();
-  clearInterval(window._tk); window._tk = setInterval(() => { const e = $('#el'); if (e) e.textContent = f1((performance.now() - T) / 1000) + ' s'; }, 100);
-  nextQ();
+/* ---- practice (Zetamac-style) ---- */
+const pk = () => 'mq_pr_' + user.toLowerCase();
+const catStats = h => { const o = {}; h.forEach(s => s.s.forEach(([c, t]) => (o[c] = o[c] || []).push(t))); return o; };
+function pgen(op, P) {
+  const M = P.addMax, A = P.mulA, B = P.mulB;
+  if (op === '+') { const a = r0(2, M), b = r0(2, M); return { t: a + ' + ' + b, a: a + b, c: (a % 10 + b % 10 >= 10) ? 'Addition with carry' : 'Addition, no carry' }; }
+  if (op === '-') { const a = r0(2, M), b = r0(2, M), x = a + b; return { t: x + ' − ' + a, a: b, c: (x % 10 < a % 10) ? 'Subtraction with borrow' : 'Subtraction, no borrow' }; }
+  if (op === '×') { const a = r0(2, A), b = r0(2, B), n = (b <= 12 && b > a) ? b : a; return { t: a + ' × ' + b, a: a * b, c: '×' + n + ' facts' }; }
+  const d = r0(2, A), q = r0(2, B); return { t: d * q + ' ÷ ' + d, a: q, c: '÷' + d };
 }
-function nextQ() {
-  if (qi >= Q.length) return finishQuiz();
-  $('#pr').textContent = (qi + 1) + ' / ' + Q.length; $('#pb').textContent = Q[qi].t;
-  $('#ans').value = ''; $('#ans').focus(); miss = 0; t0 = performance.now();
-}
-function onIn(e) {
-  const q = Q[qi], v = e.target.value.trim();
-  if (v === String(q.a)) { log.push({ c: q.c, t: +((performance.now() - t0) / 1000).toFixed(2), m: miss }); qi++; nextQ(); }
-  else if (v.length >= String(q.a).length) { miss++; e.target.value = ''; }
-}
-async function finishQuiz() {
-  clearInterval(window._tk);
-  const total = log.reduce((s, x) => s + x.t, 0), misses = log.reduce((s, x) => s + x.m, 0), score = total + misses * MISS_PENALTY;
-  $('#app').innerHTML = '<p class="mut">Saving your score…</p>';
-  try {
-    await api('scores', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ username: user, quiz_date: today, total_seconds: +total.toFixed(2), misses, score: +score.toFixed(2), detail: log }) });
-  } catch (e) {
-    if (e.status === 409) { home(); return; }
-    $('#app').innerHTML = '<div class="card"><b>Couldn’t save your score.</b><p class="mut">' + esc(e.message) + '</p><button id="back">Back</button></div>';
-    $('#back').onclick = home; return;
-  }
-  home();
+function tipFor(c) {
+  if (c === 'Addition with carry') return 'Add left to right. For 77 + 40 do the tens first (110), then add 7. Never carry in your head; keep a running total.';
+  if (c.startsWith('Subtraction')) return 'Subtract in chunks. For 114 − 81, take away 80 (34), then 1 (33). Or count up: 81 to 100 is 19, 100 to 114 is 14.';
+  if (c.startsWith('Addition')) return 'Read the tens and ones as two small sums. These should be instant.';
+  if (c.startsWith('÷')) { const d = +c.slice(1); if (d === 10) return 'Dividing by 10 just moves the decimal point.'; if (d === 2) return 'Halve left to right: half of 116 is 50 plus 8.'; if (d === 5) return 'Double it, then divide by 10.'; return 'Use mental long division, carrying only the remainder. It relies on your ' + d + ' times table, so drill ×' + d + ' facts.'; }
+  const n = +c.slice(1).split(' ')[0];
+  if (n === 9) return 'Multiply by 10, then subtract the number: 9 × 7 = 70 − 7.';
+  if (n === 12) return 'Do ×10 plus ×2: 12 × 7 = 70 + 14.';
+  if (n === 5) return 'Halve it, then multiply by 10.';
+  if (n === 4) return 'Double twice.';
+  return 'Drill the ×' + n + ' row until it’s recall. Anchor on a fact you know: 7 × 8 is 7 × 7 = 49 plus 7.';
 }
 
-user ? home() : nameScreen();
+function practice(banner) {
+  const P = lsGet('mq_prset', { ops: ['+', '-', '×', '÷'], addMax: 100, mulA: 12, mulB: 12, secs: 120, weak: false });
+  const h = lsGet(pk(), []), cs = catStats(h);
+  const rows = Object.keys(cs).map(c => { const a = cs[c], n = a.length; let g = null; if (n >= 6) { const k = n >> 1, e = avg(a.slice(0, k)), l = avg(a.slice(-k)); g = { e, l, p: (e - l) / e }; } return { c, n, m: avg(a), g }; });
+  const slow = rows.filter(r => r.n >= 3).sort((a, b) => b.m - a.m).slice(0, 5);
+  const imp = rows.filter(r => r.g && r.g.p > 0.05).sort((a, b) => b.g.p - a.g.p).slice(0, 3);
+  const opn = { '+': 'Addition', '-': 'Subtraction', '×': 'Multiplication', '÷': 'Division' };
+  let x = '<button class="ghost sm" id="back">← Back</button><h2 style="margin-top:12px">Practice</h2><button id="go">Start practice</button>';
+  if (banner) x += '<div class="card pop" style="margin-top:12px"><b>Last session: ' + banner.n + ' problems, ' + f1(banner.a) + ' s average</b><p class="mut" style="margin:6px 0 0">Slowest: ' + banner.slow.map(s => esc(s.x) + ' (' + f1(s.t) + ' s)').join(', ') + '</p></div>';
+  x += '<div class="card" style="margin-top:12px">' + Object.keys(opn).map(o => '<label class="row2"><span>' + opn[o] + '</span><input type="checkbox" class="op" value="' + o + '"' + (P.ops.includes(o) ? ' checked' : '') + '></label>').join('') +
+    [['addMax', 'Add/subtract up to'], ['mulA', 'Times tables up to'], ['mulB', 'Multiplied by up to'], ['secs', 'Seconds']].map(([k, l]) => '<label class="row2"><span>' + l + '</span><input type="number" id="p_' + k + '" value="' + P[k] + '"></label>').join('') +
+    '<label class="row2"><span>Focus on my slow spots</span><input type="checkbox" id="p_weak"' + (P.weak ? ' checked' : '') + '></label></div>';
+  if (slow.length) {
+    x += '<h2>Where you’re slowest</h2><div class="card"><table><tr><th>Type</th><th class="n">Avg</th><th class="n">Count</th></tr>' + slow.map(r => '<tr><td>' + esc(r.c) + '</td><td class="n warn">' + f1(r.m) + ' s</td><td class="n">' + r.n + '</td></tr>').join('') + '</table></div>' +
+      slow.slice(0, 3).map(r => '<div class="tip"><b>' + esc(r.c) + '</b>' + esc(tipFor(r.c)) + '</div>').join('');
+    x += '<h2>Greatest improvement</h2><div class="card">' + (imp.length ? '<table><tr><th>Type</th><th class="n">Before</th><th class="n">Now</th></tr>' + imp.map(r => '<tr><td>' + esc(r.c) + '</td><td class="n">' + f1(r.g.e) + ' s</td><td class="n good">' + f1(r.g.l) + ' s (−' + Math.round(r.g.p * 100) + '%)</td></tr>').join('') + '</table>' : '<p class="mut" style="margin:0">Keep practicing. Improvements show up once a category has 6 or more answers.</p>') + '</div>';
+    x += '<h2>Recent sessions</h2><div class="card"><table><tr><th>Date</th><th class="n">Solved</th><th class="n">Avg</th></tr>' + h.slice(-6).reverse().map(s => '<tr><td>' + esc(s.d.slice(5)) + '</td><td class="n">' + s.s.length + '</td><td class="n">' + f1(avg(s.s.map(e => e[1]))) + ' s</td></tr>').join('') + '</table><p class="mut" style="margin:8px 0 0">Practice history is saved in this browser only.</p></div>';
+  }
+  shell(x);
+  $('#back').onclick = home;
+  $('#go').onclick = () => {
+    const ops = [...document.querySelectorAll('.op:checked')].map(e => e.value), n = (k, lo) => Math.max(lo, parseInt($('#p_' + k).value) || lo);
+    if (!ops.length) return;
+    const Q = { ops, addMax: n('addMax', 10), mulA: n('mulA', 2), mulB: n('mulB', 2), secs: n('secs', 20), weak: $('#p_weak').checked };
+    lsSet('mq_prset', Q);
+    const av = c => cs[c] ? avg(cs[c]) : 5;
+    const next = () => {
+      const c = []; for (let i = 0; i < (Q.weak ? 8 : 1); i++) c.push(pgen(ops[r0(0, ops.length - 1)], Q));
+      if (!Q.weak) return c[0];
+      const w = c.map(q => Math.pow(av(q.c), 2)); let r = Math.random() * w.reduce((a, b) => a + b, 0), i = 0;
+      while (i < w.length - 1 && r > w[i]) { r -= w[i]; i++; } return c[i];
+    };
+    run(next, { secs: Q.secs }, log => {
+      if (!log) return practice();
+      const hist = lsGet(pk(), []); hist.push({ d: today, s: log.map(e => [e.c, e.t]) }); lsSet(pk(), hist.slice(-80));
+      practice({ n: log.length, a: avg(log.map(e => e.t)), slow: log.slice().sort((a, b) => b.t - a.t).slice(0, 3) });
+    });
+  };
+}
+
+/* ---- hidden admin screen: tap the logo 5 times, or add #admin to the address ---- */
+const CF = [['add', 'Addition'], ['sub', 'Subtraction'], ['mult', 'Times tables'], ['mult2', '2-digit × 1-digit'], ['div', 'Division'], ['square', 'Squares']];
+const RF = [['addMin', 'Add/sub: smallest number'], ['addMax', 'Add/sub: largest number'], ['multMin', 'Tables: smallest'], ['multMax', 'Tables: largest'], ['m2aMin', '2-digit: smallest'], ['m2aMax', '2-digit: largest'], ['m2bMin', '1-digit: smallest'], ['m2bMax', '1-digit: largest'], ['divMin', 'Division: smallest'], ['divMax', 'Division: largest'], ['sqMin', 'Squares: smallest'], ['sqMax', 'Squares: largest']];
+async function admin() {
+  await loadCfg();
+  const inp = (id, l, v) => '<label class="row2"><span>' + l + '</span><input type="number" id="' + id + '" value="' + v + '"></label>';
+  shell('<button class="ghost sm" id="back">← Back</button><h2 style="margin-top:12px">Admin</h2><div class="card"><input type="password" id="pw" placeholder="Admin password" autocomplete="off"></div>' +
+    '<h2>Questions per category</h2><p class="mut">Set a category to 0 to remove it.</p><div class="card">' + CF.map(([k, l]) => inp('c_' + k, l, CFG.counts[k])).join('') + '</div>' +
+    '<h2>Number ranges</h2><div class="card">' + RF.map(([k, l]) => inp('r_' + k, l, CFG.r[k])).join('') + inp('penalty', 'Seconds added per wrong answer', CFG.penalty) + '</div>' +
+    '<p class="mut">Changes apply to anyone who hasn’t started today’s quiz yet, so edit before the day starts if you can.</p><button id="save">Save settings</button><button class="ghost" id="rst" style="width:100%;margin-top:10px">Reset fields to defaults</button><p id="msg" class="warn" style="margin-top:10px"></p>' +
+    '<h2>Remove a score</h2><div class="card"><input type="text" id="du" placeholder="Username"><input type="text" id="dd" placeholder="Date, e.g. ' + today + '" style="margin-top:8px"></div><button class="ghost" id="del" style="width:100%">Remove score</button>');
+  $('#back').onclick = home;
+  const msg = (t, ok) => { $('#msg').textContent = t; $('#msg').className = ok ? 'good' : 'warn'; };
+  $('#rst').onclick = () => { CF.forEach(([k]) => $('#c_' + k).value = DEF.counts[k]); RF.forEach(([k]) => $('#r_' + k).value = DEF.r[k]); $('#penalty').value = DEF.penalty; };
+  $('#save').onclick = async () => {
+    const g = id => Math.max(0, parseInt($(id).value) || 0), cfg = { counts: {}, r: {}, penalty: g('#penalty') };
+    CF.forEach(([k]) => cfg.counts[k] = Math.min(20, g('#c_' + k))); RF.forEach(([k]) => cfg.r[k] = Math.min(999, g('#r_' + k)));
+    const tot = Object.values(cfg.counts).reduce((a, b) => a + b, 0);
+    if (tot < 1 || tot > 60) return msg('Total questions must be between 1 and 60 (now ' + tot + ').');
+    for (const [a, b] of [['addMin', 'addMax'], ['multMin', 'multMax'], ['m2aMin', 'm2aMax'], ['m2bMin', 'm2bMax'], ['divMin', 'divMax'], ['sqMin', 'sqMax']]) if (cfg.r[a] > cfg.r[b] || cfg.r[a] < 1) return msg('Each “smallest” must be at least 1 and no more than its “largest”.');
+    try { await api('rpc/set_settings', { method: 'POST', body: JSON.stringify({ pw: $('#pw').value, cfg }) }); msg('Saved. Total questions: ' + tot + '.', true); } catch (e) { msg(e.message); }
+  };
+  $('#del').onclick = async () => {
+    try { await api('rpc/delete_score', { method: 'POST', body: JSON.stringify({ pw: $('#pw').value, uname: $('#du').value.trim(), d: $('#dd').value.trim() }) }); msg('Done. Any matching score was removed.', true); } catch (e) { msg(e.message); }
+  };
+}
+
+if (location.hash === '#admin' && user) admin(); else user ? home() : nameScreen();
 </script>
 </body>
 </html>
