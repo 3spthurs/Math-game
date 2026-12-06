@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>How’d You Figure?</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="How’d You Figure">
+<meta name="theme-color" content="#F5E8C8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Playfair+Display:wght@800;900&display=swap">
 <style>:root{--bg:#F5E8C8;--fg:#131F27;--mut:#4F5B63;--card:#FBF3DC;--line:#D9C99B;--ink:#131F27;--g:#B3242E;--gd:#7E1820;--gt:#F5E8C8;--b:#2B4B5E;--o:#B3242E;--ok:#2F7D4F;--me:#EBCFB5;--soft:#EFE0B8;--alt:#EBDCB4;--hero:#131F27;
 padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -21,7 +25,7 @@ button.blue{background:var(--alt);color:var(--ink);border:2px solid var(--ink);b
 button.blue:active{border-bottom-width:3px}
 button.ghost{background:transparent;color:var(--ink);border:2px solid var(--ink);border-bottom-width:4px;width:auto}
 button.sm{padding:8px 12px;font-size:12px}
-input[type=text],input[type=password],input[type=number]{font:inherit;padding:10px 12px;border:2px solid var(--ink);border-radius:12px;background:var(--card);color:var(--fg);width:100%}
+input[type=text],input[type=password],input[type=number],input[type=time],textarea{font:inherit;padding:10px 12px;border:2px solid var(--ink);border-radius:12px;background:var(--card);color:var(--fg);width:100%}
 input[type=checkbox]{width:22px;height:22px;accent-color:var(--g)}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--b);outline-offset:2px}
 table{width:100%;border-collapse:collapse;font-size:15px}
@@ -48,7 +52,15 @@ tr.me td{background:var(--me)}
 #ans{font-size:40px;text-align:center}
 .tip{border-left:6px solid var(--g);padding:2px 0 2px 12px;margin:0 0 12px}.tip b{display:block}
 @media (prefers-reduced-motion:no-preference){.pop{animation:pop .35s ease-out}.shake{animation:shake .25s}@keyframes pop{from{transform:scale(.9);opacity:.2}}@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}}
-.gridwrap{overflow-x:auto}table.grid{table-layout:fixed;min-width:300px}
+textarea{resize:vertical;margin-top:10px;display:block}.gridwrap{overflow-x:auto}
+button small{display:block;font-size:11px;letter-spacing:.8px;opacity:.75;margin-top:2px;font-weight:700}
+.fb{margin-top:28px;border-top:2px solid var(--line);padding-top:14px}
+.fb summary,.card summary{cursor:pointer}
+.fb summary{color:var(--mut);font-weight:800;font-size:13px;letter-spacing:.8px;text-transform:uppercase}
+.card summary{font:900 18px 'Playfair Display',Georgia,serif;padding:2px 0}
+.card details>div:first-of-type,.card>div.t2:first-of-type{margin-top:10px}
+.t2{margin:10px 0 0}.t2 b{display:block}
+.more summary{margin-top:8px;color:var(--g);font-weight:800;font-size:14px}table.grid{table-layout:fixed;min-width:300px}
 table.grid th{padding:4px 0;text-align:center;font-size:11px;border:0;color:var(--g)}
 table.grid td{text-align:center;font-size:11px;padding:7px 0;color:#131F27;cursor:pointer;border:2px solid var(--bg);border-radius:5px;font-weight:800}
 select{font:inherit;padding:10px;border:2px solid var(--ink);border-radius:12px;background:var(--card);color:var(--fg);width:100%;margin-bottom:10px}
@@ -58,10 +70,11 @@ select{font:inherit;padding:10px;border:2px solid var(--ink);border-radius:12px;
 </head>
 <body>
 <main id="app"></main>
+<script src="config.js"></script>
 <script>
-/* ====== SETUP: paste your two Supabase values between the quotes ====== */
-const SUPABASE_URL = 'https://laxttgxwcfzbqiblirrq.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_wn4OkE7JeObpjn4nX-IZ3w_AlN_FyY1';
+/* Your Supabase URL and key now live in config.js, so updating this file never overwrites them. */
+const SUPABASE_URL = (window.HDYF && window.HDYF.url) || 'https://laxttgxwcfzbqiblirrq.supabase.co';
+const SUPABASE_KEY = (window.HDYF && window.HDYF.key) || 'sb_publishable_wn4OkE7JeObpjn4nX-IZ3w_AlN_FyY1';
 const BASE = SUPABASE_URL.replace(/\/rest\/v1\/?$/, '').replace(/\/+$/, '');
 /* ====================================================================== */
 
@@ -103,11 +116,16 @@ function rng(seed) {
   let a = h >>> 0;
   return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
+const LEGACY_DAY = '2026-12-06'; // quizzes on or before this day keep the original subtraction rule
 function makeQuiz(date) {
   const R = rng('mm-' + date), n = (a, b) => a + Math.floor(R() * (b - a + 1)), q = [], r = CFG.r, K = CFG.counts;
   const rep = (c, f) => { for (let i = 0; i < (K[c] || 0); i++) { const [t, a] = f(); q.push({ c, t, a }); } };
   rep('add', () => { const a = n(r.addMin, r.addMax), b = n(r.addMin, r.addMax); return [a + ' + ' + b, a + b]; });
-  rep('sub', () => { const a = n(r.addMin, r.addMax), b = n(r.addMin, r.addMax); return [(a + b) + ' − ' + a, b]; });
+  rep('sub', () => {
+    if (date <= LEGACY_DAY) { const a = n(r.addMin, r.addMax), b = n(r.addMin, r.addMax); return [(a + b) + ' − ' + a, b]; }
+    const X = n(Math.min(2 * r.addMin, r.addMax), r.addMax), lo = Math.min(r.addMin, X - 1), Y = n(lo, Math.max(lo, X - r.addMin));
+    return [X + ' − ' + Y, X - Y];
+  });
   rep('mult', () => { const a = n(r.multMin, r.multMax), b = n(r.multMin, r.multMax); return [a + ' × ' + b, a * b]; });
   rep('mult2', () => { const a = n(r.m2aMin, r.m2aMax), b = n(r.m2bMin, r.m2bMax); return [a + ' × ' + b, a * b]; });
   rep('div', () => { const d = n(r.divMin, r.divMax), k = n(r.divMin, r.divMax); return [d * k + ' ÷ ' + d, k]; });
@@ -142,9 +160,10 @@ const logoSvg = w => '<svg viewBox="172 70 318 310" width="' + w + '" height="' 
 
 /* ---- screens ---- */
 function shell(inner) {
-  $('#app').innerHTML = '<div class="top"><div class="brand" id="logo">' + logoSvg(46) + '<div><b>HOW’D YOU FIGURE?</b><small>MATHS WITH MATES</small></div></div><span class="pill">' + SN + ' DAY STREAK</span><button class="ghost sm" id="chg">' + esc(user) + '</button></div>' + inner;
+  $('#app').innerHTML = '<div class="top"><div class="brand" id="logo">' + logoSvg(46) + '<div><b>HOW’D YOU FIGURE?</b><small>MATHS WITH MATES</small></div></div><span class="pill">' + SN + ' DAY STREAK</span><button class="ghost sm" id="chg">' + esc(user) + '</button></div>' + inner + fbFooter();
   $('#chg').onclick = () => nameScreen();
   $('#logo').onclick = () => { if (++taps >= 5) { taps = 0; admin(); } else setTimeout(() => taps = 0, 2500); };
+  bindFb();
 }
 function nameScreen(msg) {
   $('#app').innerHTML = '<div class="c" style="margin:20px 0 10px">' + logoSvg(120) + '<div class="brand" style="display:block;margin-top:8px"><b style="font-size:28px">HOW’D YOU FIGURE?</b><small>MATHS WITH MATES</small></div></div><p class="mut">A new set of mental math questions every day, the same for everyone. Pick a username to join the leaderboard and track your progress.</p><div class="card"><input id="nm" type="text" placeholder="Username (letters, numbers, _)" maxlength="20" autocomplete="off" value="' + esc(user) + '"><p class="warn" style="margin:8px 0 0">' + esc(msg || '') + '</p></div><button id="go">Let’s go</button>';
@@ -163,7 +182,7 @@ async function home() {
   shell('<p class="mut c">Loading…</p>');
   let rows;
   try {
-    if (SUPABASE_URL.startsWith('PASTE')) throw new Error('Not set up yet: paste your Supabase URL and key at the top of index.html.');
+    if ((SUPABASE_URL.startsWith('PASTE') || SUPABASE_KEY.startsWith('PASTE'))) throw new Error('Not set up yet: add your Supabase key to config.js.');
     await loadCfg();
     const d = new Date(today + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 30);
     rows = await api('scores?select=username,quiz_date,score,total_seconds,misses,detail&quiz_date=gte.' + d.toISOString().slice(0, 10) + '&order=quiz_date.desc&limit=1000');
@@ -180,7 +199,7 @@ async function home() {
   let h = '<div class="card hero pop">';
   if (mine) h += '<p class="mut" style="margin:0">Today’s result</p><div class="big">' + f1(+mine.score) + ' s</div><p class="mut" style="margin:6px 0 0">Rank ' + (tr.indexOf(mine) + 1) + ' of ' + tr.length + '. Time ' + f1(+mine.total_seconds) + ' s plus ' + mine.misses + ' wrong × ' + CFG.penalty + ' s. New quiz at midnight US Eastern.</p>';
   else h += '<div class="kick">TODAY’S FIGURING</div><div class="big">' + nq + ' questions</div><p class="mut" style="margin-top:6px">Same set for every mate. Wrong answers add ' + CFG.penalty + ' s. One scored try per day.</p><button id="play">Start today’s quiz</button>';
-  h += '</div><button class="blue" id="pr">Practice</button>';
+  h += '</div><button class="blue" id="pr">Practice<small>and tips &amp; tricks</small></button>';
 
   h += '<h2>Today’s leaderboard</h2><div class="card">' + (tr.length ? '<table><tr><th>#</th><th>Name</th><th class="n">Score</th><th class="n">Wrong</th></tr>' +
     tr.map((r, i) => '<tr class="' + (isMe(r.username) ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + esc(r.username) + '</td><td class="n">' + f1(+r.score) + ' s</td><td class="n">' + r.misses + '</td></tr>').join('') + '</table>' : '<p class="mut" style="margin:0">No scores yet today. Be the first.</p>') + '</div>';
@@ -195,21 +214,19 @@ async function home() {
   h += '<h2>My progress</h2>';
   if (!myDays.length) h += '<div class="card"><p class="mut" style="margin:0">Play a daily quiz to start tracking your progress against the field.</p></div>';
   else {
-    if (myDays.length > 1) {
-      const W = 320, H = 130, P = 28, mx = Math.max(...myDays.map(x => Math.max(x.s, x.med))) * 1.1, mn = Math.min(...myDays.map(x => Math.min(x.s, x.med))) * 0.9;
-      const px = i => P + i * (W - P - 10) / (myDays.length - 1), py = v => 10 + (1 - (v - mn) / (mx - mn || 1)) * (H - 30);
-      const line = (k, c) => '<polyline fill="none" stroke="' + c + '" stroke-width="3" stroke-linecap="round" points="' + myDays.map((x, i) => px(i) + ',' + py(x[k])).join(' ') + '"/>';
-      h += '<div class="card"><svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Your score versus the median player"><line x1="' + P + '" y1="' + (H - 18) + '" x2="' + W + '" y2="' + (H - 18) + '" stroke="var(--line)" stroke-width="2"/>' + line('med', 'var(--mut)') + line('s', 'var(--g)') +
-        '<text x="' + P + '" y="' + (H - 4) + '" font-size="10" fill="var(--mut)">' + myDays[0].d.slice(5) + '</text><text x="' + W + '" y="' + (H - 4) + '" font-size="10" text-anchor="end" fill="var(--mut)">' + myDays[myDays.length - 1].d.slice(5) + '</text></svg><p class="mut" style="margin:4px 0 0"><span style="color:var(--g)">Red</span> is you, grey is the median player. Lower is better.</p></div>';
-    }
-    if (myDays.length > 1) h += '<h2>Wrong answers per day</h2><div class="card">' + lineChart([{ v: myDays.map(x => x.w), c: 'var(--o)' }], myDays.map(x => x.d.slice(5)), 'Wrong answers per day') + '<p class="mut" style="margin:4px 0 0">Fewer is better.</p></div>';
+    if (myDays.length > 1) h += '<div class="card">' + lineChart([{ v: myDays.map(x => x.med), c: 'var(--mut)' }, { v: myDays.map(x => x.s), c: 'var(--g)' }], myDays.map(x => x.d.slice(5)), 'Your score versus the median player', 'sec') + '<p class="mut" style="margin:4px 0 0"><span style="color:var(--g)">Red</span> is you, grey is the median player. Lower is better.</p></div>';
     h += '<h2>Day by day</h2>';
     h += '<div class="card"><table><tr><th>Day</th><th class="n">You</th><th class="n">Median</th><th class="n">Rank</th></tr>' + myDays.slice().reverse().slice(0, 14).map(x => '<tr><td>' + x.d.slice(5) + '</td><td class="n">' + f1(x.s) + ' s</td><td class="n">' + f1(x.med) + ' s</td><td class="n">' + x.rank + '/' + x.n + '</td></tr>').join('') + '</table></div>';
     const agg = rs => { const o = {}; rs.forEach(r => (r.detail || []).forEach(q => { const c = o[q.c] = o[q.c] || { t: 0, n: 0 }; c.t += q.t; c.n++; })); return o; };
     const me = agg(rows.filter(r => isMe(r.username))), all = agg(rows);
-    h += '<h2>Where you’re slower than everyone</h2><div class="card"><table><tr><th>Type</th><th class="n">You</th><th class="n">Everyone</th></tr>' + Object.keys(CATN).filter(k => me[k]).map(k => { const a = me[k].t / me[k].n, b = all[k].t / all[k].n; return '<tr><td>' + CATN[k] + '</td><td class="n' + (a > b * 1.15 ? ' warn' : '') + '">' + f1(a) + ' s</td><td class="n">' + f1(b) + ' s</td></tr>'; }).join('') + '</table><p class="mut" style="margin:8px 0 0">Average seconds per question, last 30 days. Red means 15% or more slower than everyone.</p></div>';
+    const cmp = Object.keys(CATN).filter(k => me[k]).map(k => { const a = me[k].t / me[k].n, b = all[k].t / all[k].n; return { k, a, b, d: a - b }; }).sort((x, y) => y.d - x.d);
+    window._worst = cmp[0] && cmp[0].d > 0.05 ? cmp[0].k : null;
+    h += '<h2>How you compare to the average</h2><div class="card"><table><tr><th>Type</th><th class="n">You</th><th class="n">Average</th><th class="n">Difference</th></tr>' + cmp.map(r => '<tr><td>' + CATN[r.k] + '</td><td class="n">' + f1(r.a) + ' s</td><td class="n">' + f1(r.b) + ' s</td><td class="n ' + (r.d > 0.05 ? 'warn' : r.d < -0.05 ? 'good' : '') + '">' + (r.d > 0.05 ? '+' : r.d < -0.05 ? '−' : '') + f1(Math.abs(r.d)) + ' s</td></tr>').join('') + '</table><p class="mut" style="margin:8px 0 0">Average seconds per question over the last 30 days, compared with all players. <span class="warn">+ red</span> is slower than average and <span class="good">− green</span> is faster.</p>' + (window._worst ? '<button class="ghost sm" id="tp" style="margin-top:10px">Tips for ' + CATN[window._worst] + '</button>' : '') + '</div>';
   }
+  h += '<button class="ghost" id="mr" style="width:100%;margin-top:18px">Reminders and feedback</button>';
   shell(h);
+  $('#mr').onclick = () => more();
+  if ($('#tp')) $('#tp').onclick = () => tips(TOPICOF[window._worst], true);
   $('#pr').onclick = () => practice();
   if ($('#play')) $('#play').onclick = () => {
     const Q = makeQuiz(today);
@@ -254,18 +271,18 @@ function practice(banner) {
   const slow = rows.filter(r => r.n >= 3).sort((a, b) => b.m - a.m).slice(0, 5);
   const imp = rows.filter(r => r.g && r.g.p > 0.05).sort((a, b) => b.g.p - a.g.p).slice(0, 3);
   const opn = { '+': 'Addition', '-': 'Subtraction', '×': 'Multiplication', '÷': 'Division' };
-  let x = '<button class="ghost sm" id="back">← Back</button><h2 style="margin-top:12px">Practice</h2><button id="go">Start practice</button><button class="blue" id="tt" style="margin-top:10px">Multiplication table test</button><button class="blue" id="dt" style="margin-top:10px">Division table test</button><button class="ghost" id="wk" style="margin-top:10px;width:100%">Weak facts drill</button>';
+  let x = '<button class="ghost sm" id="back">← Back</button><h2 style="margin-top:12px">Practice</h2><button id="go">Start practice<small>Timed round · ' + (P.secs % 60 ? P.secs + ' seconds' : P.secs / 60 + ' min') + '</small></button><button class="blue" id="tt" style="margin-top:10px">Multiplication table test<small>' + ttMeta('mul') + '</small></button><button class="blue" id="dt" style="margin-top:10px">Division table test<small>' + ttMeta('div') + '</small></button><button class="ghost" id="wk" style="margin-top:10px;width:100%">Weak facts drill<small>' + wkMeta() + '</small></button><button class="ghost" id="tl" style="margin-top:10px;width:100%">Tips and tricks library</button>';
   if (banner && banner.msg) x += '<div class="card" style="margin-top:12px">' + esc(banner.msg) + '</div>'; else if (banner) x += '<div class="card pop" style="margin-top:12px"><b>Last session: ' + banner.n + ' problems, ' + f1(banner.a) + ' s average</b><p class="mut" style="margin:6px 0 0">Slowest: ' + banner.slow.map(s => esc(s.x) + ' (' + f1(s.t) + ' s)').join(', ') + '</p></div>';
   x += '<div class="card" style="margin-top:12px">' + Object.keys(opn).map(o => '<label class="row2"><span>' + opn[o] + '</span><input type="checkbox" class="op" value="' + o + '"' + (P.ops.includes(o) ? ' checked' : '') + '></label>').join('') +
     [['addMax', 'Add/subtract up to'], ['mulA', 'Times tables up to'], ['mulB', 'Multiplied by up to'], ['secs', 'Seconds']].map(([k, l]) => '<label class="row2"><span>' + l + '</span><input type="number" id="p_' + k + '" value="' + P[k] + '"></label>').join('') +
     '<label class="row2"><span>Focus on my slow spots</span><input type="checkbox" id="p_weak"' + (P.weak ? ' checked' : '') + '></label></div>';
   if (slow.length) {
     x += '<h2>Where you’re slowest</h2><div class="card"><table><tr><th>Type</th><th class="n">Avg</th><th class="n">Count</th></tr>' + slow.map(r => '<tr><td>' + esc(r.c) + '</td><td class="n warn">' + f1(r.m) + ' s</td><td class="n">' + r.n + '</td></tr>').join('') + '</table></div>' +
-      slow.slice(0, 3).map(r => '<div class="tip"><b>' + esc(r.c) + '</b>' + esc(tipFor(r.c)) + '</div>').join('');
+      slow.slice(0, 3).map(r => '<div class="tip"><b>' + esc(r.c) + '</b>' + esc(tipFor(r.c)) + '<details class="more"><summary>More tips: ' + TOPIC[topicOf(r.c)] + '</summary>' + tipsHtml(topicOf(r.c)) + '</details></div>').join('');
     x += '<h2>Greatest improvement</h2><div class="card">' + (imp.length ? '<table><tr><th>Type</th><th class="n">Before</th><th class="n">Now</th></tr>' + imp.map(r => '<tr><td>' + esc(r.c) + '</td><td class="n">' + f1(r.g.e) + ' s</td><td class="n good">' + f1(r.g.l) + ' s (−' + Math.round(r.g.p * 100) + '%)</td></tr>').join('') + '</table>' : '<p class="mut" style="margin:0">Keep practicing. Improvements show up once a category has 6 or more answers.</p>') + '</div>';
     if (h.length > 1) { const lab = h.map(s => s.d.slice(5));
-      x += '<h2>Speed over time</h2><div class="card">' + lineChart([{ v: h.map(s => avg(s.s.map(e => e[1]))), c: 'var(--g)' }], lab, 'Average seconds per problem by session') + '<p class="mut" style="margin:4px 0 0">Average seconds per problem, one point per session. Lower is better.</p></div>' +
-        '<h2>Problems solved</h2><div class="card">' + lineChart([{ v: h.map(s => s.s.length), c: 'var(--b)' }], lab, 'Problems solved per session') + '<p class="mut" style="margin:4px 0 0">Compare sessions of the same length. Higher is better.</p></div>'; }
+      x += '<h2>Speed over time</h2><div class="card">' + lineChart([{ v: h.map(s => avg(s.s.map(e => e[1]))), c: 'var(--g)' }], lab, 'Average seconds per problem by session', 'sec') + '<p class="mut" style="margin:4px 0 0">Average seconds per problem, one point per session. Lower is better.</p></div>' +
+        '<h2>Problems solved</h2><div class="card">' + lineChart([{ v: h.map(s => s.s.length), c: 'var(--b)' }], lab, 'Problems solved per session', 'count', true) + '<p class="mut" style="margin:4px 0 0">Compare sessions of the same length. Higher is better.</p></div>'; }
     x += '<h2>Recent sessions</h2><div class="card"><table><tr><th>Date</th><th class="n">Solved</th><th class="n">Avg</th></tr>' + h.slice(-6).reverse().map(s => '<tr><td>' + esc(s.d.slice(5)) + '</td><td class="n">' + s.s.length + '</td><td class="n">' + f1(avg(s.s.map(e => e[1]))) + ' s</td></tr>').join('') + '</table><p class="mut" style="margin:8px 0 0">Practice history is saved in this browser only.</p></div>';
   }
   shell(x);
@@ -273,6 +290,7 @@ function practice(banner) {
   $('#tt').onclick = () => tables('mul');
   $('#dt').onclick = () => tables('div');
   $('#wk').onclick = weakDrill;
+  $('#tl').onclick = () => tips();
   $('#go').onclick = () => {
     const ops = [...document.querySelectorAll('.op:checked')].map(e => e.value), n = (k, lo) => Math.max(lo, parseInt($('#p_' + k).value) || lo);
     if (!ops.length) return;
@@ -294,13 +312,18 @@ function practice(banner) {
 }
 
 /* ---- charts ---- */
-function lineChart(series, labels, label) {
-  const n = labels.length, W = 320, H = 140, P = 34, all = series.flatMap(s => s.v), hi = Math.max(...all), lo = Math.min(...all), sp = (hi - lo) || 1, mx = hi + sp * .15, mn = Math.max(0, lo - sp * .15);
-  const px = i => n > 1 ? P + i * (W - P - 12) / (n - 1) : (W + P) / 2, py = v => 10 + (1 - (v - mn) / (mx - mn || 1)) * (H - 34);
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(label)}"><line x1="${P}" y1="${H - 22}" x2="${W}" y2="${H - 22}" stroke="var(--line)" stroke-width="2"/>` +
-    `<text x="2" y="${py(hi) + 4}" font-size="10" fill="var(--mut)">${f1(hi)}</text><text x="2" y="${py(lo) + 4}" font-size="10" fill="var(--mut)">${f1(lo)}</text>` +
+function lineChart(series, labels, label, unit, int) {
+  const n = labels.length, W = 320, H = 156, P = 40, R = 12, T = 18, B = 26, all = series.flatMap(s => s.v);
+  let lo = Math.min(...all), hi = Math.max(...all); if (hi === lo) { hi += 1; lo = Math.max(0, lo - 1); }
+  const raw = (hi - lo) / 3, mag = Math.pow(10, Math.floor(Math.log10(raw))), step = Math.max(int ? 1 : 0, (int ? [1, 2, 5, 10] : [1, 2, 2.5, 5, 10]).map(m => m * mag).find(q => q >= raw) || mag * 10);
+  const y0 = Math.floor(lo / step + 1e-9) * step, y1 = Math.ceil(hi / step - 1e-9) * step, ticks = []; for (let t = y0; t <= y1 + step / 1000; t += step) ticks.push(+t.toFixed(6));
+  const px = i => n > 1 ? P + i * (W - P - R) / (n - 1) : (W + P - R) / 2, py = v => T + (1 - (v - y0) / (y1 - y0 || 1)) * (H - T - B), fm = v => String(+v.toFixed(2));
+  const idx = n <= 4 ? labels.map((_, i) => i) : [...new Set([0, Math.round((n - 1) / 3), Math.round(2 * (n - 1) / 3), n - 1])];
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(label)}"><text x="2" y="10" font-size="10" font-weight="800" fill="var(--mut)">${esc(unit || '')}</text>` +
+    ticks.map(t => `<line x1="${P}" y1="${py(t)}" x2="${W - R}" y2="${py(t)}" stroke="var(--line)" stroke-width="1"/><text x="${P - 6}" y="${py(t) + 3.5}" font-size="10" text-anchor="end" fill="var(--mut)">${fm(t)}</text>`).join('') +
+    `<line x1="${P}" y1="${T}" x2="${P}" y2="${H - B}" stroke="var(--mut)" stroke-width="1.5"/>` +
     series.map(s => `<polyline fill="none" stroke="${s.c}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${s.v.map((v, i) => px(i) + ',' + py(v)).join(' ')}"/>` + s.v.map((v, i) => `<circle cx="${px(i)}" cy="${py(v)}" r="3.5" fill="${s.c}"/>`).join('')).join('') +
-    `<text x="${P}" y="${H - 6}" font-size="10" fill="var(--mut)">${esc(labels[0])}</text><text x="${W}" y="${H - 6}" font-size="10" text-anchor="end" fill="var(--mut)">${esc(labels[n - 1])}</text></svg>`;
+    idx.map(i => `<text x="${px(i)}" y="${H - 8}" font-size="10" text-anchor="${i === 0 && n > 1 ? 'start' : i === n - 1 && n > 1 ? 'end' : 'middle'}" fill="var(--mut)">${esc(labels[i])}</text>`).join('') + `</svg>`;
 }
 
 /* ---- multiplication + division table tests with heat maps ---- */
@@ -335,7 +358,7 @@ function tablesTest(kd) {
 
 function tables(kd, sel) {
   const K = KIND[kd], runs = lsGet(K.key + user.toLowerCase(), []);
-  let x = '<button class="ghost sm" id="back">← Practice</button><h2 style="margin-top:12px">' + K.name + '</h2><p class="mut">' + K.intro + '</p><button id="go">Start test</button>';
+  let x = '<button class="ghost sm" id="back">← Practice</button><h2 style="margin-top:12px">' + K.name + '</h2><p class="mut">' + K.intro + '</p><button id="go">Start test<small>' + ttMeta(kd) + '</small></button>';
   if (runs.length) {
     const v = sel == null ? String(runs.length - 1) : String(sel);
     const get = (a, b) => { const k = a + 'x' + b; if (v === 'avg') { const xs = runs.filter(r => r.f[k]).map(r => r.f[k]); return xs.length ? { t: avg(xs.map(z => z.t)), m: xs.reduce((s, z) => s + z.m, 0) } : null; } return (runs[+v] && runs[+v].f[k]) || null; };
@@ -351,7 +374,7 @@ function tables(kd, sel) {
     x += '<h2>Average by ' + (kd === 'div' ? 'divisor' : 'table') + '</h2><div class="card">' + bars + '</div>';
     if (runs.length > 1) {
       const means = runs.map(r => avg(Object.values(r.f).map(z => z.t))), sol = runs.map(r => Object.values(r.f).filter(z => z.t <= 2).length), lab = runs.map(r => r.d.slice(5));
-      x += '<h2>Trend across runs</h2><div class="card">' + lineChart([{ v: means, c: 'var(--g)' }], lab, 'Average seconds per fact by run') + '<p class="mut" style="margin:4px 0 0">Average seconds per fact. Lower is better.</p></div><div class="card">' + lineChart([{ v: sol, c: 'var(--b)' }], lab, 'Solid facts by run') + '<p class="mut" style="margin:4px 0 0">Number of solid facts (under 2 s). Higher is better.</p></div>';
+      x += '<h2>Trend across runs</h2><div class="card">' + lineChart([{ v: means, c: 'var(--g)' }], lab, 'Average seconds per fact by run', 'sec') + '<p class="mut" style="margin:4px 0 0">Average seconds per fact. Lower is better.</p></div><div class="card">' + lineChart([{ v: sol, c: 'var(--b)' }], lab, 'Solid facts by run', 'count', true) + '<p class="mut" style="margin:4px 0 0">Number of solid facts (under 2 s). Higher is better.</p></div>';
       const a = runs[runs.length - 2].f, b = runs[runs.length - 1].f, d = Object.keys(b).filter(k => a[k]).map(k => ({ k, d: b[k].t - a[k].t })), nm = k => K.lab(...k.split('x').map(Number)).split(' =')[0];
       x += '<div class="card"><b>Since the previous run</b><p class="mut" style="margin:6px 0 0">Most improved: ' + d.slice().sort((p, q) => p.d - q.d).slice(0, 3).map(z => nm(z.k) + ' (' + f1(z.d) + ' s)').join(', ') + '</p><p class="mut" style="margin:6px 0 0">Got slower: ' + d.slice().sort((p, q) => q.d - p.d).slice(0, 3).map(z => nm(z.k) + ' (+' + f1(z.d) + ' s)').join(', ') + '</p></div>';
     }
@@ -370,21 +393,88 @@ function tables(kd, sel) {
 }
 
 /* ---- weak facts drill: your slowest or missed facts from both table tests, twice each ---- */
-function weakDrill() {
+function weakPick() {
   const items = [];
   for (const kd of ['mul', 'div']) {
     const K = KIND[kd], runs = lsGet(K.key + user.toLowerCase(), []), m = {};
     runs.forEach(r => Object.entries(r.f).forEach(([f, z]) => { const e = m[f] = m[f] || { t: [], m: 0 }; e.t.push(z.t); e.m += z.m; }));
     Object.entries(m).forEach(([f, z]) => { const t = avg(z.t); if (t > 2 || z.m > 0) { const [a, b] = f.split('x').map(Number); items.push({ bad: t + z.m * 2, ...K.mk(a, b), c: 'Weak ' + K.sym }); } });
   }
-  items.sort((p, q) => q.bad - p.bad);
-  const pick = items.slice(0, 20);
+  return items.sort((p, q) => q.bad - p.bad).slice(0, 20);
+}
+function weakDrill() {
+  const pick = weakPick();
   if (!pick.length) return practice({ msg: 'No weak facts yet. Take a multiplication or division table test first, and any fact slower than 2 seconds or missed will show up here.' });
   const queue = shuf(pick.concat(pick));
   run(i => queue[i], { n: queue.length, keep: true }, log => {
     if (!log) return practice();
     practice({ n: log.length, a: avg(log.map(e => e.t)), slow: log.slice().sort((p, q) => q.t - p.t).slice(0, 3) });
   });
+}
+function ttMeta(kd) {
+  const runs = lsGet(KIND[kd].key + user.toLowerCase(), []), last = runs[runs.length - 1];
+  const sec = 15 + (last ? Object.values(last.f).reduce((a, z) => a + z.t, 0) + 121 * 1.2 : 121 * 3.5);
+  return '121 questions · about ' + Math.max(1, Math.round(sec / 60)) + ' min';
+}
+function wkMeta() { const n = weakPick().length * 2; return n ? n + ' questions · about ' + Math.max(1, Math.round(n * 3.5 / 60)) + ' min' : 'Take a table test first'; }
+
+/* ---- tips and tricks ---- */
+const TOPIC = { add: 'Addition', sub: 'Subtraction', mul: 'Times tables', mul2: 'Bigger multiplication', sq: 'Squares', div: 'Division', est: 'Estimating and checking' };
+const TOPICOF = { add: 'add', sub: 'sub', mult: 'mul', mult2: 'mul2', div: 'div', square: 'sq' };
+const TIPS = {
+  add: ['Work left to right|Say the biggest chunk first. 58 + 36: 58 + 30 = 88, then + 6 = 94.', 'Round up, then take back|47 + 29: add 30 to get 77, then take away 1 for 76.', 'Bridge to the next ten|68 + 7: add 2 to reach 70, then the other 5 for 75.', 'Three digits, biggest first|345 + 278: 345 + 200 = 545, + 70 = 615, + 8 = 623.', 'Pair friendly numbers|In a list, join numbers that make 10 or 100 first. 36 + 17 + 4: 36 + 4 = 40, then 57.'],
+  sub: ['Subtract in chunks|92 − 37: 92 − 30 = 62, then − 7 = 55. No borrowing needed.', 'Round, then fix it|92 − 39: take 40 to get 52, then add back 1 for 53.', 'Count up instead|71 − 48: 48 up to 50 is 2, 50 up to 71 is 21, so the gap is 23.', 'Shift both numbers|83 − 48: add 2 to both and do 85 − 50 = 35. The gap stays the same.', 'Dodge the borrow|If the ones digit gets bigger, take the next ten and add the extra back. 64 − 28: 64 − 30 = 34, + 2 = 36.'],
+  mul: ['×9: ten times, minus one|9 × 6 = 60 − 6 = 54. The digits of the answer always add to 9.', '×5: half of ×10|5 × 8 is half of 80, so 40. 5 × 7 is half of 70, so 35.', '×4 and ×8: double again|4 × 7: double 7 to 14, double again to 28. For ×8, double three times.', '×12: ten times plus two times|12 × 8 = 80 + 16 = 96.', '×6: ×5 plus one more|6 × 7 = 35 + 7 = 42.', '×11 with two digits|Add the digits and put the sum in the middle. 52 × 11 = 5 (5+2) 2 = 572. If the sum is 10 or more, carry: 68 × 11 = 6 (14) 8 = 748.', 'Hang on to a square you know|7 × 8 = 7 × 7 + 7 = 56. Numbers two apart: 6 × 8 = 7² − 1 = 48.', 'Remember the 7s and 8s|56 = 7 × 8 because the digits 5, 6, 7, 8 run in order.'],
+  mul2: ['Left to right|47 × 6 = 40 × 6 + 7 × 6 = 240 + 42 = 282.', 'Round and adjust|39 × 7 = 40 × 7 − 7 = 273.', 'Double one, halve the other|35 × 6 = 70 × 3 = 210. 25 × 18 = 50 × 9 = 450.', '×25: quarter it, then ×100|25 × 44: 44 ÷ 4 = 11, so 1100.', 'Split one number|23 × 34 = 23 × 30 + 23 × 4 = 690 + 92 = 782.', 'Round one factor|48 × 19 = 48 × 20 − 48 = 960 − 48 = 912.', 'Break a factor apart|45 × 14 = 45 × 7 × 2 = 315 × 2 = 630.', 'Same tens digit, ones add to 10|43 × 47: 4 × 5 = 20, then 3 × 7 = 21, so 2021.', 'Big chunks first|312 × 4 = 300 × 4 + 12 × 4 = 1200 + 48 = 1248.'],
+  sq: ['Ends in 5|65²: 6 × 7 = 42, then attach 25 to get 4225.', 'Go up and down from a ten|43² = (40 × 46) + 3² = 1840 + 9 = 1849. Move the same distance each way, then add the square of that distance.', 'Near 50|52² = 2500 + 100 × 2 + 4 = 2704. 47² = 2500 − 300 + 9 = 2209.', 'Learn the landmarks|13² 169 · 14² 196 · 15² 225 · 16² 256 · 17² 289 · 18² 324 · 19² 361 · 20² 400 · 21² 441 · 22² 484 · 23² 529 · 24² 576 · 25² 625.', 'Step from a neighbour|17² = 16² + 16 + 17 = 256 + 33 = 289.', 'Numbers around a middle|27 × 33 = 30² − 3² = 900 − 9 = 891.'],
+  div: ['Chunk it left to right|258 ÷ 6: 6 × 40 = 240, leaving 18, and 18 ÷ 6 = 3, so 43.', 'Guess the size first|400 ÷ 8 is about 50, so the answer has two digits. Knowing that stops silly mistakes.', 'Run the times table backwards|63 ÷ 9 asks: what times 9 makes 63? It is 7.', 'Split the divisor|÷12 is ÷4 then ÷3. 168 ÷ 12: 168 ÷ 4 = 42, 42 ÷ 3 = 14.', 'Shrink both numbers|270 ÷ 15: divide both by 5 to get 54 ÷ 3 = 18.', '÷5 and ÷25|÷5: double it and ÷10, so 135 ÷ 5 = 270 ÷ 10 = 27. ÷25: multiply by 4 and ÷100, so 350 ÷ 25 = 14.', 'Divisibility checks|2: last digit even. 5: ends in 0 or 5. 3 or 9: digit sum divides by 3 or 9. 4: last two digits divide by 4. 6: passes both 2 and 3. 7254 has digit sum 18, so 9 goes in.', 'Check by multiplying back|If 258 ÷ 6 = 43, then 43 × 6 = 240 + 18 = 258.'],
+  est: ['Round to friendly numbers|62 × 48 is about 60 × 50 = 3000. The exact answer is 2976.', 'Round opposite ways|48 × 52 ≈ 50 × 50 = 2500. Nudging one up and one down keeps the answer close.', 'Tips in two steps|15% of 64: 10% is 6.40, half of that is 3.20, total 9.60.', 'Flip a percentage|8% of 50 is the same as 50% of 8, which is 4.', 'Check the last digit|37 × 8 must end in 6 because 7 × 8 = 56. If your answer ends differently, redo it.', 'Estimate first|A rough answer tells you how big the real one should be before you start the exact work.']
+};
+const tipsHtml = k => TIPS[k].map(t => { const [h, b] = t.split('|'); return '<div class="t2"><b>' + esc(h) + '</b>' + esc(b) + '</div>'; }).join('');
+const topicOf = c => c.startsWith('Add') ? 'add' : c.startsWith('Sub') ? 'sub' : c[0] === '×' ? 'mul' : c[0] === '÷' ? 'div' : 'est';
+function tips(open, fromHome) {
+  shell('<button class="ghost sm" id="back">← Back</button><h2 style="margin-top:12px">Tips and tricks</h2><p class="mut">Short versions of classic mental-math methods, based on Secrets of Mental Math by Arthur Benjamin and Michael Shermer. Tap a topic to open it.</p>' + Object.keys(TOPIC).map(k => '<div class="card"><details' + (k === open ? ' open' : '') + '><summary>' + TOPIC[k] + '</summary>' + tipsHtml(k) + '</details></div>').join(''));
+  $('#back').onclick = fromHome ? home : () => practice();
+}
+
+/* ---- reminders, email sign-up and feedback ---- */
+const say = (sel, t, ok) => { const e = $(sel); e.textContent = t; e.className = ok ? 'good' : 'warn'; };
+let lastFb = 0;
+const fbFooter = () => '<details class="fb"><summary>Send feedback</summary><select id="fk" aria-label="Type of feedback"><option value="idea">Idea</option><option value="bug">Something’s broken</option><option value="other">Other</option></select><textarea id="fm" maxlength="1000" rows="3" placeholder="Tell us what you think" aria-label="Your feedback"></textarea><button id="fs" style="margin-top:10px">Send</button><p id="m2" class="mut" style="margin:8px 0 0"></p></details>';
+function bindFb() {
+  const b = $('#fs'); if (!b) return;
+  b.onclick = async () => {
+    const m = $('#fm').value.trim();
+    if (!m) return say('#m2', 'Write a message first.');
+    if (Date.now() - lastFb < 30000) return say('#m2', 'Please wait a few seconds before sending another.');
+    try { await api('feedback', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ username: user || null, kind: $('#fk').value, message: m }) }); lastFb = Date.now(); $('#fm').value = ''; say('#m2', 'Thanks! Your feedback was sent.', true); }
+    catch (x) { say('#m2', 'Couldn’t send: ' + x.message); }
+  };
+}
+function makeIcs(hhmm) {
+  const [h, m] = hhmm.split(':').map(Number), pad = n => String(n).padStart(2, '0'), d = new Date();
+  const ymd = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()), e = (h * 60 + m + 10) % 1440;
+  const url = location.href.split('#')[0].split('?')[0], stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//How’d You Figure//EN', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT', 'UID:hdyf-' + Date.now() + '@' + location.host, 'DTSTAMP:' + stamp,
+    'DTSTART:' + ymd + 'T' + pad(h) + pad(m) + '00', 'DTEND:' + ymd + 'T' + pad(Math.floor(e / 60)) + pad(e % 60) + '00', 'RRULE:FREQ=DAILY', 'SUMMARY:How’d You Figure? Daily quiz',
+    'DESCRIPTION:Today’s quiz is ready. ' + url, 'URL:' + url, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Daily quiz', 'TRIGGER:PT0S', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+}
+function more() {
+  shell('<button class="ghost sm" id="back">← Back</button><h2 style="margin-top:12px">Daily reminder</h2><div class="card"><p class="mut">Adds a repeating daily event to your phone or computer calendar. It pings you at your local time, wherever you are, and links to the quiz.</p><label class="row2"><span>Remind me at</span><input type="time" id="rt" value="' + lsGet('mq_remind', '18:00') + '" style="width:130px"></label><button id="ics">Add to calendar</button><p id="m0" class="mut" style="margin:10px 0 0">Tip: in Safari, tap Share, then Add to Home Screen for one-tap access.</p></div>' +
+    '<h2>Email me the daily challenge</h2><div class="card"><p class="mut">Get a note when new challenges or features go live. Your email is only used for that, and you can ask the admin to remove it any time.</p><input type="text" id="em" inputmode="email" placeholder="you@example.com" autocomplete="email"><button id="sub" style="margin-top:10px">Subscribe</button><p id="m1" class="mut" style="margin:8px 0 0"></p></div>');
+  $('#back').onclick = home;
+  $('#ics').onclick = () => {
+    const t = $('#rt').value || '18:00'; lsSet('mq_remind', t);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([makeIcs(t)], { type: 'text/calendar' })); a.download = 'daily-quiz.ics';
+    document.body.appendChild(a); a.click(); a.remove(); say('#m0', 'Calendar file ready. Open it and choose Add to put the daily reminder on your calendar.', true);
+  };
+  $('#sub').onclick = async () => {
+    const e = $('#em').value.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) || e.length > 254) return say('#m1', 'Enter a valid email address.');
+    try { await api('subscribers', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ email: e, username: user || null }) }); say('#m1', 'You’re on the list.', true); }
+    catch (x) { if (x.status === 409) say('#m1', 'You’re on the list.', true); else say('#m1', 'Couldn’t subscribe: ' + x.message); }
+  };
+
 }
 
 /* ---- hidden admin screen: tap the logo 5 times, or add #admin to the address ---- */
@@ -397,7 +487,8 @@ async function admin() {
     '<h2>Questions per category</h2><p class="mut">Set a category to 0 to remove it.</p><div class="card">' + CF.map(([k, l]) => inp('c_' + k, l, CFG.counts[k])).join('') + '</div>' +
     '<h2>Number ranges</h2><div class="card">' + RF.map(([k, l]) => inp('r_' + k, l, CFG.r[k])).join('') + inp('penalty', 'Seconds added per wrong answer', CFG.penalty) + '</div>' +
     '<p class="mut">Changes apply to anyone who hasn’t started today’s quiz yet, so edit before the day starts if you can.</p><button id="save">Save settings</button><button class="ghost" id="rst" style="width:100%;margin-top:10px">Reset fields to defaults</button><p id="msg" class="warn" style="margin-top:10px"></p>' +
-    '<h2>Remove a score</h2><div class="card"><input type="text" id="du" placeholder="Username"><input type="text" id="dd" placeholder="Date, e.g. ' + today + '" style="margin-top:8px"></div><button class="ghost" id="del" style="width:100%">Remove score</button>');
+    '<h2>Remove a score</h2><div class="card"><input type="text" id="du" placeholder="Username"><input type="text" id="dd" placeholder="Date, e.g. ' + today + '" style="margin-top:8px"></div><button class="ghost" id="del" style="width:100%">Remove score</button>' +
+    '<h2>Feedback</h2><button class="ghost" id="lf" style="width:100%">Load feedback</button><div id="fb" style="margin-top:10px"></div><h2>Email list</h2><button class="ghost" id="ls" style="width:100%">Load email list</button><div id="sl" style="margin-top:10px"></div>');
   $('#back').onclick = home;
   const msg = (t, ok) => { $('#msg').textContent = t; $('#msg').className = ok ? 'good' : 'warn'; };
   $('#rst').onclick = () => { CF.forEach(([k]) => $('#c_' + k).value = DEF.counts[k]); RF.forEach(([k]) => $('#r_' + k).value = DEF.r[k]); $('#penalty').value = DEF.penalty; };
@@ -408,6 +499,17 @@ async function admin() {
     if (tot < 1 || tot > 60) return msg('Total questions must be between 1 and 60 (now ' + tot + ').');
     for (const [a, b] of [['addMin', 'addMax'], ['multMin', 'multMax'], ['m2aMin', 'm2aMax'], ['m2bMin', 'm2bMax'], ['divMin', 'divMax'], ['sqMin', 'sqMax']]) if (cfg.r[a] > cfg.r[b] || cfg.r[a] < 1) return msg('Each “smallest” must be at least 1 and no more than its “largest”.');
     try { await api('rpc/set_settings', { method: 'POST', body: JSON.stringify({ pw: $('#pw').value, cfg }) }); msg('Saved. Total questions: ' + tot + '.', true); } catch (e) { msg(e.message); }
+  };
+  const rpc = (fn, o) => api('rpc/' + fn, { method: 'POST', body: JSON.stringify({ pw: $('#pw').value, ...o }) });
+  $('#lf').onclick = async () => {
+    try { const r = await rpc('get_feedback', {}); $('#fb').innerHTML = r.length ? r.map(x => '<div class="card"><b>' + esc(x.kind) + '</b> · ' + esc(x.username || 'anonymous') + ' · ' + esc(String(x.created_at).slice(0, 10)) + '<p style="margin:6px 0 0;font-weight:600">' + esc(x.message) + '</p></div>').join('') : '<p class="mut">No feedback yet.</p>'; } catch (e) { msg(e.message); }
+  };
+  $('#ls').onclick = async () => {
+    try {
+      const r = await rpc('get_subscribers', {});
+      $('#sl').innerHTML = '<p class="mut">' + r.length + ' subscribers. Paste this list into the BCC line of an email.</p><textarea id="elist" readonly rows="4">' + esc(r.map(x => x.email).join(', ')) + '</textarea><div class="row2" style="margin-top:8px"><input type="text" id="rme" placeholder="Email to remove" style="flex:1"><button class="ghost sm" id="rmb">Remove</button></div>';
+      $('#rmb').onclick = async () => { try { await rpc('remove_subscriber', { em: $('#rme').value.trim() }); msg('Removed. Load the list again to refresh it.', true); } catch (e) { msg(e.message); } };
+    } catch (e) { msg(e.message); }
   };
   $('#del').onclick = async () => {
     try { await api('rpc/delete_score', { method: 'POST', body: JSON.stringify({ pw: $('#pw').value, uname: $('#du').value.trim(), d: $('#dd').value.trim() }) }); msg('Done. Any matching score was removed.', true); } catch (e) { msg(e.message); }
