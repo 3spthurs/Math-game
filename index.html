@@ -223,7 +223,7 @@ async function home() {
     window._worst = cmp[0] && cmp[0].d > 0.05 ? cmp[0].k : null;
     h += '<h2>How you compare to the average</h2><div class="card"><table><tr><th>Type</th><th class="n">You</th><th class="n">Average</th><th class="n">Difference</th></tr>' + cmp.map(r => '<tr><td>' + CATN[r.k] + '</td><td class="n">' + f1(r.a) + ' s</td><td class="n">' + f1(r.b) + ' s</td><td class="n ' + (r.d > 0.05 ? 'warn' : r.d < -0.05 ? 'good' : '') + '">' + (r.d > 0.05 ? '+' : r.d < -0.05 ? '−' : '') + f1(Math.abs(r.d)) + ' s</td></tr>').join('') + '</table><p class="mut" style="margin:8px 0 0">Average seconds per question over the last 30 days, compared with all players. <span class="warn">+ red</span> is slower than average and <span class="good">− green</span> is faster.</p>' + (window._worst ? '<button class="ghost sm" id="tp" style="margin-top:10px">Tips for ' + CATN[window._worst] + '</button>' : '') + '</div>';
   }
-  h += '<button class="ghost" id="mr" style="width:100%;margin-top:18px">Reminders and feedback</button>';
+  h += '<button class="ghost" id="mr" style="width:100%;margin-top:18px">Daily calendar reminder</button>';
   shell(h);
   $('#mr').onclick = () => more();
   if ($('#tp')) $('#tp').onclick = () => tips(TOPICOF[window._worst], true);
@@ -460,19 +460,12 @@ function makeIcs(hhmm) {
     'DESCRIPTION:Today’s quiz is ready. ' + url, 'URL:' + url, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Daily quiz', 'TRIGGER:PT0S', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
 }
 function more() {
-  shell('<button class="ghost sm" id="back">← Back</button><h2 style="margin-top:12px">Daily reminder</h2><div class="card"><p class="mut">Adds a repeating daily event to your phone or computer calendar. It pings you at your local time, wherever you are, and links to the quiz.</p><label class="row2"><span>Remind me at</span><input type="time" id="rt" value="' + lsGet('mq_remind', '18:00') + '" style="width:130px"></label><button id="ics">Add to calendar</button><p id="m0" class="mut" style="margin:10px 0 0">Tip: in Safari, tap Share, then Add to Home Screen for one-tap access.</p></div>' +
-    '<h2>Email me the daily challenge</h2><div class="card"><p class="mut">Get a note when new challenges or features go live. Your email is only used for that, and you can ask the admin to remove it any time.</p><input type="text" id="em" inputmode="email" placeholder="you@example.com" autocomplete="email"><button id="sub" style="margin-top:10px">Subscribe</button><p id="m1" class="mut" style="margin:8px 0 0"></p></div>');
+  shell('<button class="ghost sm" id="back">← Back</button><h2 style="margin-top:12px">Daily reminder</h2><div class="card"><p class="mut">Adds a repeating daily event to your phone or computer calendar. It pings you at your local time, wherever you are, and links to the quiz.</p><label class="row2"><span>Remind me at</span><input type="time" id="rt" value="' + lsGet('mq_remind', '18:00') + '" style="width:130px"></label><button id="ics">Add to calendar</button><p id="m0" class="mut" style="margin:10px 0 0">Tip: in Safari, tap Share, then Add to Home Screen for one-tap access.</p></div>');
   $('#back').onclick = home;
   $('#ics').onclick = () => {
     const t = $('#rt').value || '18:00'; lsSet('mq_remind', t);
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([makeIcs(t)], { type: 'text/calendar' })); a.download = 'daily-quiz.ics';
     document.body.appendChild(a); a.click(); a.remove(); say('#m0', 'Calendar file ready. Open it and choose Add to put the daily reminder on your calendar.', true);
-  };
-  $('#sub').onclick = async () => {
-    const e = $('#em').value.trim();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) || e.length > 254) return say('#m1', 'Enter a valid email address.');
-    try { await api('subscribers', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ email: e, username: user || null }) }); say('#m1', 'You’re on the list.', true); }
-    catch (x) { if (x.status === 409) say('#m1', 'You’re on the list.', true); else say('#m1', 'Couldn’t subscribe: ' + x.message); }
   };
 
 }
@@ -488,7 +481,7 @@ async function admin() {
     '<h2>Number ranges</h2><div class="card">' + RF.map(([k, l]) => inp('r_' + k, l, CFG.r[k])).join('') + inp('penalty', 'Seconds added per wrong answer', CFG.penalty) + '</div>' +
     '<p class="mut">Changes apply to anyone who hasn’t started today’s quiz yet, so edit before the day starts if you can.</p><button id="save">Save settings</button><button class="ghost" id="rst" style="width:100%;margin-top:10px">Reset fields to defaults</button><p id="msg" class="warn" style="margin-top:10px"></p>' +
     '<h2>Remove a score</h2><div class="card"><input type="text" id="du" placeholder="Username"><input type="text" id="dd" placeholder="Date, e.g. ' + today + '" style="margin-top:8px"></div><button class="ghost" id="del" style="width:100%">Remove score</button>' +
-    '<h2>Feedback</h2><button class="ghost" id="lf" style="width:100%">Load feedback</button><div id="fb" style="margin-top:10px"></div><h2>Email list</h2><button class="ghost" id="ls" style="width:100%">Load email list</button><div id="sl" style="margin-top:10px"></div>');
+    '<h2>Feedback</h2><button class="ghost" id="lf" style="width:100%">Load feedback</button><div id="fb" style="margin-top:10px"></div>');
   $('#back').onclick = home;
   const msg = (t, ok) => { $('#msg').textContent = t; $('#msg').className = ok ? 'good' : 'warn'; };
   $('#rst').onclick = () => { CF.forEach(([k]) => $('#c_' + k).value = DEF.counts[k]); RF.forEach(([k]) => $('#r_' + k).value = DEF.r[k]); $('#penalty').value = DEF.penalty; };
@@ -503,13 +496,6 @@ async function admin() {
   const rpc = (fn, o) => api('rpc/' + fn, { method: 'POST', body: JSON.stringify({ pw: $('#pw').value, ...o }) });
   $('#lf').onclick = async () => {
     try { const r = await rpc('get_feedback', {}); $('#fb').innerHTML = r.length ? r.map(x => '<div class="card"><b>' + esc(x.kind) + '</b> · ' + esc(x.username || 'anonymous') + ' · ' + esc(String(x.created_at).slice(0, 10)) + '<p style="margin:6px 0 0;font-weight:600">' + esc(x.message) + '</p></div>').join('') : '<p class="mut">No feedback yet.</p>'; } catch (e) { msg(e.message); }
-  };
-  $('#ls').onclick = async () => {
-    try {
-      const r = await rpc('get_subscribers', {});
-      $('#sl').innerHTML = '<p class="mut">' + r.length + ' subscribers. Paste this list into the BCC line of an email.</p><textarea id="elist" readonly rows="4">' + esc(r.map(x => x.email).join(', ')) + '</textarea><div class="row2" style="margin-top:8px"><input type="text" id="rme" placeholder="Email to remove" style="flex:1"><button class="ghost sm" id="rmb">Remove</button></div>';
-      $('#rmb').onclick = async () => { try { await rpc('remove_subscriber', { em: $('#rme').value.trim() }); msg('Removed. Load the list again to refresh it.', true); } catch (e) { msg(e.message); } };
-    } catch (e) { msg(e.message); }
   };
   $('#del').onclick = async () => {
     try { await api('rpc/delete_score', { method: 'POST', body: JSON.stringify({ pw: $('#pw').value, uname: $('#du').value.trim(), d: $('#dd').value.trim() }) }); msg('Done. Any matching score was removed.', true); } catch (e) { msg(e.message); }
