@@ -3,51 +3,56 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mind Math</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800&display=swap">
-<style>
-:root{--bg:#fff;--fg:#3c3c3c;--mut:#777;--card:#fff;--line:#e5e5e5;--g:#43a000;--gd:#347d00;--b:#1c9fe0;--bd:#1580b8;--o:#d97800;--me:#e5f6d3;--soft:#f4f4f4;
+<title>How’d You Figure?</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Playfair+Display:wght@800;900&display=swap">
+<style>:root{--bg:#F5E8C8;--fg:#131F27;--mut:#4F5B63;--card:#FBF3DC;--line:#D9C99B;--ink:#131F27;--g:#B3242E;--gd:#7E1820;--gt:#F5E8C8;--b:#2B4B5E;--o:#B3242E;--ok:#2F7D4F;--me:#EBCFB5;--soft:#EFE0B8;--alt:#EBDCB4;--hero:#131F27;
 padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root{--bg:#131f24;--fg:#f1f7fb;--mut:#92a6b0;--card:#202f36;--line:#37464f;--g:#58cc02;--gd:#43a000;--b:#49c0f8;--bd:#1899d6;--o:#ffb020;--me:#26421a;--soft:#1b2a31}}
+@media (prefers-color-scheme:dark){:root{--bg:#131F27;--fg:#F5E8C8;--mut:#B9B39F;--card:#1B2A35;--line:#34454F;--ink:#F5E8C8;--g:#D8404B;--gd:#8F1F29;--gt:#fff;--b:#8FB8CF;--o:#F0818A;--ok:#8CCB9B;--me:#3A2A2E;--soft:#22323D;--alt:#263640;--hero:#0A1217}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:700 16px/1.45 Nunito,system-ui,-apple-system,sans-serif}
+body{margin:0;background:var(--bg);color:var(--fg);font:700 16px/1.45 Montserrat,system-ui,-apple-system,sans-serif}
 main{max-width:520px;margin:0 auto;padding:16px 16px 56px}
-h2{font-size:19px;margin:26px 0 10px;font-weight:800}
+h2,.big,.prob,#ans,.brand b{font-family:'Playfair Display',Georgia,serif;font-weight:900}
+h2{font-size:20px;margin:26px 0 10px}
 p{margin:0 0 10px}.mut{color:var(--mut);font-size:14px;font-weight:600}.c{text-align:center}
-.card{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
-button{font:800 16px Nunito,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.6px;width:100%;padding:14px 18px;border-radius:14px;border:0;border-bottom:4px solid var(--gd);background:var(--g);color:#fff;cursor:pointer}
+.card{background:var(--card);border:2px solid var(--ink);border-radius:18px;padding:16px;margin-bottom:12px}
+button{font:800 15px Montserrat,system-ui,sans-serif;text-transform:uppercase;letter-spacing:1.1px;width:100%;padding:14px 18px;border-radius:14px;border:0;border-bottom:4px solid var(--gd);background:var(--g);color:var(--gt);cursor:pointer}
 button:active{transform:translateY(2px);border-bottom-width:2px}
-button.blue{background:var(--b);border-bottom-color:var(--bd);color:#fff}
-button.ghost{background:transparent;color:var(--b);border:2px solid var(--line);border-bottom-width:4px;width:auto}
-button.sm{padding:8px 12px;font-size:13px}
-input[type=text],input[type=password],input[type=number]{font:inherit;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--soft);color:var(--fg);width:100%}
+button.blue{background:var(--alt);color:var(--ink);border:2px solid var(--ink);border-bottom-width:5px}
+button.blue:active{border-bottom-width:3px}
+button.ghost{background:transparent;color:var(--ink);border:2px solid var(--ink);border-bottom-width:4px;width:auto}
+button.sm{padding:8px 12px;font-size:12px}
+input[type=text],input[type=password],input[type=number]{font:inherit;padding:10px 12px;border:2px solid var(--ink);border-radius:12px;background:var(--card);color:var(--fg);width:100%}
 input[type=checkbox]{width:22px;height:22px;accent-color:var(--g)}
-button:focus-visible,input:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--b);outline-offset:2px}
 table{width:100%;border-collapse:collapse;font-size:15px}
-th,td{text-align:left;padding:7px 4px;border-bottom:2px solid var(--line)}th{color:var(--mut);font-size:13px}
+th,td{text-align:left;padding:7px 4px;border-bottom:1px solid var(--line)}th{color:var(--mut);font-size:12px;letter-spacing:.6px}
 .n{text-align:right;font-variant-numeric:tabular-nums}
 tr.me td{background:var(--me)}
 .top{display:flex;align-items:center;gap:8px;margin-bottom:14px}
-.logo{font-weight:800;font-size:22px;color:var(--g);flex:1;user-select:none}
-.pill{border:2px solid var(--line);border-radius:20px;padding:4px 12px;color:var(--o);font-weight:800}
-.hero{background:var(--g);color:#fff;border:0;border-bottom:6px solid var(--gd)}
-.hero .mut{color:#eaffd6}.hero button{background:#fff;color:var(--gd);border-bottom-color:#cfe9b8}
-.big{font-size:44px;font-weight:800;line-height:1.1}
+.brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0;user-select:none}
+.brand b{display:block;font-size:17px;line-height:1.1;letter-spacing:.4px}
+.brand small{display:block;font-weight:800;font-size:10px;letter-spacing:2px;color:var(--g);margin-top:3px}
+.pill{border:2px solid var(--ink);border-radius:20px;padding:4px 10px;font-weight:800;font-size:11px;letter-spacing:.4px;white-space:nowrap}
+.top .ghost{max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hero{background:var(--hero);color:#F5E8C8;border:0;border-bottom:6px solid var(--gd)}
+.hero .mut{color:#F5E8C8;opacity:.85}
+.kick{font-weight:800;font-size:11px;letter-spacing:2px;color:#E8B84A;margin-bottom:4px}
+.big{font-size:44px;line-height:1.1}
 .warn{color:var(--o);font-weight:800}
+.good{color:var(--ok);font-weight:800}
 .row2{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0}.row2 input[type=number]{width:90px}
-.qtop{display:flex;align-items:center;gap:12px}.pbar{flex:1;height:16px;background:var(--line);border-radius:10px;overflow:hidden}
-.pbar i{display:block;height:100%;width:0;background:var(--g);border-radius:10px;transition:width .2s}
+.qtop{display:flex;align-items:center;gap:12px}.pbar{flex:1;height:14px;background:var(--line);border-radius:8px;overflow:hidden}
+.pbar i{display:block;height:100%;width:0;background:var(--g);border-radius:8px;transition:width .2s}
 .el{min-width:44px;text-align:right;color:var(--mut);font-weight:800}
-.prob{font-size:52px;font-weight:800;text-align:center;margin:44px 0 20px}
-#ans{font:800 38px Nunito,sans-serif;text-align:center;border-color:var(--b)}
-.tip{border-left:6px solid var(--o);padding:2px 0 2px 12px;margin:0 0 12px}.tip b{display:block}
-.good{color:var(--g);font-weight:800}
+.prob{font-size:64px;text-align:center;margin:44px 0 20px;line-height:1.05}
+#ans{font-size:40px;text-align:center}
+.tip{border-left:6px solid var(--g);padding:2px 0 2px 12px;margin:0 0 12px}.tip b{display:block}
 @media (prefers-reduced-motion:no-preference){.pop{animation:pop .35s ease-out}.shake{animation:shake .25s}@keyframes pop{from{transform:scale(.9);opacity:.2}}@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}}
 .gridwrap{overflow-x:auto}table.grid{table-layout:fixed;min-width:300px}
-table.grid th{padding:4px 0;text-align:center;font-size:11px;border:0}
-table.grid td{text-align:center;font-size:11px;padding:7px 0;color:#14232b;cursor:pointer;border:2px solid var(--bg);border-radius:5px;font-weight:800}
-select{font:inherit;padding:10px;border:2px solid var(--line);border-radius:12px;background:var(--soft);color:var(--fg);width:100%;margin-bottom:10px}
-.stats{display:flex;gap:8px;margin:10px 0}.stats div{flex:1;border:2px solid var(--line);border-radius:12px;padding:8px;text-align:center;font-size:13px}.stats b{display:block;font-size:24px}
+table.grid th{padding:4px 0;text-align:center;font-size:11px;border:0;color:var(--g)}
+table.grid td{text-align:center;font-size:11px;padding:7px 0;color:#131F27;cursor:pointer;border:2px solid var(--bg);border-radius:5px;font-weight:800}
+select{font:inherit;padding:10px;border:2px solid var(--ink);border-radius:12px;background:var(--card);color:var(--fg);width:100%;margin-bottom:10px}
+.stats{display:flex;gap:8px;margin:10px 0}.stats div{flex:1;border:2px solid var(--ink);border-radius:14px;padding:8px;text-align:center;font-size:12px;font-weight:800;letter-spacing:.6px}.stats b{display:block;font:900 26px 'Playfair Display',Georgia,serif}
 .bar{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:14px}.bar i{display:block;height:12px;border-radius:6px}.bar span{width:34px;color:var(--mut)}
 </style>
 </head>
@@ -56,7 +61,7 @@ select{font:inherit;padding:10px;border:2px solid var(--line);border-radius:12px
 <script>
 /* ====== SETUP: paste your two Supabase values between the quotes ====== */
 const SUPABASE_URL = 'https://laxttgxwcfzbqiblirrq.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_wn4OkE7JeObpjn4nX-IZ3w_AlN_FyY1';
+const SUPABASE_KEY = 'sb_publishable_wn4OkE7Je0bpjn4nX-IZ3w_AlN_FyY1';
 const BASE = SUPABASE_URL.replace(/\/rest\/v1\/?$/, '').replace(/\/+$/, '');
 /* ====================================================================== */
 
@@ -133,14 +138,16 @@ function run(next, o, done) {
   nx();
 }
 
+const logoSvg = w => '<svg viewBox="172 70 318 310" width="' + w + '" height="' + Math.round(w * .975) + '" aria-hidden="true" style="color:var(--ink);flex:none"><path d="M229 162 L229 140 C229 100 270 72 331 72 C392 72 433 100 433 140 L433 162Z" fill="currentColor"></path><rect x="229" y="138" width="204" height="24" fill="#B3242E"></rect><rect x="172" y="162" width="318" height="34" rx="17" fill="currentColor"></rect><circle cx="275" cy="252" r="14" fill="currentColor"></circle><circle cx="387" cy="252" r="14" fill="currentColor"></circle><circle cx="387" cy="252" r="40" fill="none" stroke="currentColor" stroke-width="10"></circle><path d="M424 283 C452 300 466 340 456 378" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"></path><path d="M232 333 C250 308 290 292 331 318 C328 338 295 352 262 348 C246 345 236 340 232 333Z" fill="currentColor"></path><path d="M431 333 C413 308 372 292 331 318 C334 338 367 352 400 348 C416 345 427 340 431 333Z" fill="currentColor"></path></svg>';
+
 /* ---- screens ---- */
 function shell(inner) {
-  $('#app').innerHTML = '<div class="top"><div class="logo" id="logo">➗ Mind Math</div><span class="pill">🔥 ' + SN + '</span><button class="ghost sm" id="chg">' + esc(user) + '</button></div>' + inner;
+  $('#app').innerHTML = '<div class="top"><div class="brand" id="logo">' + logoSvg(46) + '<div><b>HOW’D YOU FIGURE?</b><small>MATHS WITH MATES</small></div></div><span class="pill">' + SN + ' DAY STREAK</span><button class="ghost sm" id="chg">' + esc(user) + '</button></div>' + inner;
   $('#chg').onclick = () => nameScreen();
   $('#logo').onclick = () => { if (++taps >= 5) { taps = 0; admin(); } else setTimeout(() => taps = 0, 2500); };
 }
 function nameScreen(msg) {
-  $('#app').innerHTML = '<div class="logo" style="margin:24px 0 8px;font-size:30px">➗ Mind Math</div><p class="mut">A new set of mental math questions every day, the same for everyone. Pick a username to join the leaderboard and track your progress.</p><div class="card"><input id="nm" type="text" placeholder="Username (letters, numbers, _)" maxlength="20" autocomplete="off" value="' + esc(user) + '"><p class="warn" style="margin:8px 0 0">' + esc(msg || '') + '</p></div><button id="go">Let’s go</button>';
+  $('#app').innerHTML = '<div class="c" style="margin:20px 0 10px">' + logoSvg(120) + '<div class="brand" style="display:block;margin-top:8px"><b style="font-size:28px">HOW’D YOU FIGURE?</b><small>MATHS WITH MATES</small></div></div><p class="mut">A new set of mental math questions every day, the same for everyone. Pick a username to join the leaderboard and track your progress.</p><div class="card"><input id="nm" type="text" placeholder="Username (letters, numbers, _)" maxlength="20" autocomplete="off" value="' + esc(user) + '"><p class="warn" style="margin:8px 0 0">' + esc(msg || '') + '</p></div><button id="go">Let’s go</button>';
   $('#go').onclick = () => {
     const v = $('#nm').value.trim();
     if (!/^[A-Za-z0-9_]{2,20}$/.test(v)) return nameScreen('Use 2 to 20 letters, numbers or underscores.');
@@ -172,7 +179,7 @@ async function home() {
 
   let h = '<div class="card hero pop">';
   if (mine) h += '<p class="mut" style="margin:0">Today’s result</p><div class="big">' + f1(+mine.score) + ' s</div><p class="mut" style="margin:6px 0 0">Rank ' + (tr.indexOf(mine) + 1) + ' of ' + tr.length + '. Time ' + f1(+mine.total_seconds) + ' s plus ' + mine.misses + ' wrong × ' + CFG.penalty + ' s. New quiz at midnight US Eastern.</p>';
-  else h += '<div class="big" style="font-size:28px">Daily quiz</div><p class="mut">' + nq + ' questions. Wrong answers add ' + CFG.penalty + ' s. One scored try per day.</p><button id="play">Start today’s quiz</button>';
+  else h += '<div class="kick">TODAY’S FIGURING</div><div class="big">' + nq + ' questions</div><p class="mut" style="margin-top:6px">Same set for every mate. Wrong answers add ' + CFG.penalty + ' s. One scored try per day.</p><button id="play">Start today’s quiz</button>';
   h += '</div><button class="blue" id="pr">Practice</button>';
 
   h += '<h2>Today’s leaderboard</h2><div class="card">' + (tr.length ? '<table><tr><th>#</th><th>Name</th><th class="n">Score</th><th class="n">Wrong</th></tr>' +
@@ -193,14 +200,14 @@ async function home() {
       const px = i => P + i * (W - P - 10) / (myDays.length - 1), py = v => 10 + (1 - (v - mn) / (mx - mn || 1)) * (H - 30);
       const line = (k, c) => '<polyline fill="none" stroke="' + c + '" stroke-width="3" stroke-linecap="round" points="' + myDays.map((x, i) => px(i) + ',' + py(x[k])).join(' ') + '"/>';
       h += '<div class="card"><svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Your score versus the median player"><line x1="' + P + '" y1="' + (H - 18) + '" x2="' + W + '" y2="' + (H - 18) + '" stroke="var(--line)" stroke-width="2"/>' + line('med', 'var(--mut)') + line('s', 'var(--g)') +
-        '<text x="' + P + '" y="' + (H - 4) + '" font-size="10" fill="var(--mut)">' + myDays[0].d.slice(5) + '</text><text x="' + W + '" y="' + (H - 4) + '" font-size="10" text-anchor="end" fill="var(--mut)">' + myDays[myDays.length - 1].d.slice(5) + '</text></svg><p class="mut" style="margin:4px 0 0"><span class="good">Green</span> is you, grey is the median player. Lower is better.</p></div>';
+        '<text x="' + P + '" y="' + (H - 4) + '" font-size="10" fill="var(--mut)">' + myDays[0].d.slice(5) + '</text><text x="' + W + '" y="' + (H - 4) + '" font-size="10" text-anchor="end" fill="var(--mut)">' + myDays[myDays.length - 1].d.slice(5) + '</text></svg><p class="mut" style="margin:4px 0 0"><span style="color:var(--g)">Red</span> is you, grey is the median player. Lower is better.</p></div>';
     }
     if (myDays.length > 1) h += '<h2>Wrong answers per day</h2><div class="card">' + lineChart([{ v: myDays.map(x => x.w), c: 'var(--o)' }], myDays.map(x => x.d.slice(5)), 'Wrong answers per day') + '<p class="mut" style="margin:4px 0 0">Fewer is better.</p></div>';
     h += '<h2>Day by day</h2>';
     h += '<div class="card"><table><tr><th>Day</th><th class="n">You</th><th class="n">Median</th><th class="n">Rank</th></tr>' + myDays.slice().reverse().slice(0, 14).map(x => '<tr><td>' + x.d.slice(5) + '</td><td class="n">' + f1(x.s) + ' s</td><td class="n">' + f1(x.med) + ' s</td><td class="n">' + x.rank + '/' + x.n + '</td></tr>').join('') + '</table></div>';
     const agg = rs => { const o = {}; rs.forEach(r => (r.detail || []).forEach(q => { const c = o[q.c] = o[q.c] || { t: 0, n: 0 }; c.t += q.t; c.n++; })); return o; };
     const me = agg(rows.filter(r => isMe(r.username))), all = agg(rows);
-    h += '<h2>Where you’re slower than everyone</h2><div class="card"><table><tr><th>Type</th><th class="n">You</th><th class="n">Everyone</th></tr>' + Object.keys(CATN).filter(k => me[k]).map(k => { const a = me[k].t / me[k].n, b = all[k].t / all[k].n; return '<tr><td>' + CATN[k] + '</td><td class="n' + (a > b * 1.15 ? ' warn' : '') + '">' + f1(a) + ' s</td><td class="n">' + f1(b) + ' s</td></tr>'; }).join('') + '</table><p class="mut" style="margin:8px 0 0">Average seconds per question, last 30 days. Orange means 15% or more slower than everyone.</p></div>';
+    h += '<h2>Where you’re slower than everyone</h2><div class="card"><table><tr><th>Type</th><th class="n">You</th><th class="n">Everyone</th></tr>' + Object.keys(CATN).filter(k => me[k]).map(k => { const a = me[k].t / me[k].n, b = all[k].t / all[k].n; return '<tr><td>' + CATN[k] + '</td><td class="n' + (a > b * 1.15 ? ' warn' : '') + '">' + f1(a) + ' s</td><td class="n">' + f1(b) + ' s</td></tr>'; }).join('') + '</table><p class="mut" style="margin:8px 0 0">Average seconds per question, last 30 days. Red means 15% or more slower than everyone.</p></div>';
   }
   shell(h);
   $('#pr').onclick = () => practice();
@@ -297,7 +304,9 @@ function lineChart(series, labels, label) {
 }
 
 /* ---- multiplication + division table tests with heat maps ---- */
-const tcol = t => t == null ? 'var(--line)' : 'hsl(' + Math.round(140 - Math.min(1, Math.max(0, (t - 1.5) / 4.5)) * 140) + ' 65% 58%)';
+const lerp = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const tcol = t => { if (t == null) return 'var(--line)'; const A = [156, 192, 154], B = [232, 184, 74], C = [179, 36, 46]; const c = t <= 1.5 ? A : t <= 3.5 ? lerp(A, B, (t - 1.5) / 2) : t <= 6 ? lerp(B, C, (t - 3.5) / 2.5) : C; return 'rgb(' + c.join(',') + ')'; };
+const tcx = t => t != null && t >= 4.5 ? '#F5E8C8' : '#131F27';
 const shuf = a => { for (let i = a.length - 1; i > 0; i--) { const j = r0(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const KIND = {
   mul: { name: 'Multiplication table test', key: 'mq_tt_', sym: '×', ans: (a, b) => a * b, mk: (a, b) => ({ t: a + ' × ' + b, a: a * b }), parse: x => x.split(' × ').map(Number), lab: (a, b) => a + ' × ' + b + ' = ' + a * b, rowMatch: (z, a) => z.a === a || z.b === a,
@@ -332,9 +341,9 @@ function tables(kd, sel) {
     const get = (a, b) => { const k = a + 'x' + b; if (v === 'avg') { const xs = runs.filter(r => r.f[k]).map(r => r.f[k]); return xs.length ? { t: avg(xs.map(z => z.t)), m: xs.reduce((s, z) => s + z.m, 0) } : null; } return (runs[+v] && runs[+v].f[k]) || null; };
     x += '<h2>Heat map</h2><select id="sel" aria-label="Which run">' + runs.map((r, i) => '<option value="' + i + '"' + (v === String(i) ? ' selected' : '') + '>Run ' + (i + 1) + ' (' + esc(r.d) + ')</option>').join('') + (runs.length > 1 ? '<option value="avg"' + (v === 'avg' ? ' selected' : '') + '>Average of all runs</option>' : '') + '</select>';
     const all = []; let g = '<tr><th></th>'; for (let b = 2; b <= 12; b++) g += '<th>' + b + '</th>'; g += '</tr>';
-    for (let a = 2; a <= 12; a++) { g += '<tr><th>' + a + '</th>'; for (let b = 2; b <= 12; b++) { const z = get(a, b); if (z) all.push({ a, b, t: z.t, m: z.m }); g += '<td data-k="' + a + 'x' + b + '" style="background:' + tcol(z ? z.t : null) + '">' + (z ? f1(z.t) + (z.m ? '*' : '') : '') + '</td>'; } g += '</tr>'; }
+    for (let a = 2; a <= 12; a++) { g += '<tr><th>' + a + '</th>'; for (let b = 2; b <= 12; b++) { const z = get(a, b); if (z) all.push({ a, b, t: z.t, m: z.m }); g += '<td data-k="' + a + 'x' + b + '" style="background:' + tcol(z ? z.t : null) + ';color:' + tcx(z ? z.t : null) + '">' + (z ? f1(z.t) + (z.m ? '*' : '') : '') + '</td>'; } g += '</tr>'; }
     const solid = all.filter(z => z.t <= 2).length, weak = all.filter(z => z.t > 4).length, mid = all.length - solid - weak;
-    x += '<div class="gridwrap"><table class="grid" id="grid">' + g + '</table></div><p class="mut" style="margin-top:8px">' + K.axes + ' Green is under 1.5 s, red is over 6 s, grey wasn’t tested. * means a wrong answer came first. Tap a square for its history.</p><div class="card" id="detail">Tap a square to see how that fact has changed across runs.</div>' +
+    x += '<div class="gridwrap"><table class="grid" id="grid">' + g + '</table></div><p class="mut" style="margin-top:8px">' + K.axes + ' Sage green is under 1.5 s, brick red is over 6 s, grey wasn’t tested. * means a wrong answer came first. Tap a square for its history.</p><div class="card" id="detail">Tap a square to see how that fact has changed across runs.</div>' +
       '<div class="stats"><div><b class="good">' + solid + '</b>Solid<br><span class="mut">under 2 s</span></div><div><b>' + mid + '</b>Middle<br><span class="mut">2 to 4 s</span></div><div><b class="warn">' + weak + '</b>Weak<br><span class="mut">over 4 s</span></div></div>';
     const hard = all.slice().sort((p, q) => (q.t + q.m * 2) - (p.t + p.m * 2)).slice(0, 8);
     x += '<h2>Hardest facts</h2><div class="card"><table><tr><th>Fact</th><th class="n">Time</th></tr>' + hard.map(z => '<tr><td>' + K.lab(z.a, z.b) + '</td><td class="n warn">' + f1(z.t) + ' s' + (z.m ? ' *' : '') + '</td></tr>').join('') + '</table></div>';
