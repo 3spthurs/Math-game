@@ -59,7 +59,13 @@ button small{display:block;font-size:11px;letter-spacing:.8px;opacity:.75;margin
 .fb summary{color:var(--mut);font-weight:800;font-size:13px;letter-spacing:.8px;text-transform:uppercase}
 .card summary{font:900 18px 'Playfair Display',Georgia,serif;padding:2px 0}
 .card details>div:first-of-type,.card>div.t2:first-of-type{margin-top:10px}
-.t2{margin:10px 0 0}.t2 b{display:block}
+.t2{margin:14px 0 0}.t2 b{display:block}.rule{display:block;color:var(--mut);font-weight:600;font-size:14px}
+.ex{background:var(--soft);border-left:4px solid var(--g);border-radius:10px;padding:8px 14px;margin:8px 0 0;font-variant-numeric:tabular-nums;line-height:1.75}
+.ex div{font-weight:700}.ex div:first-child{font-weight:800}.ex .m{color:var(--mut);font-size:13px;font-weight:600;padding-left:14px}.ex .r{color:var(--g);font-weight:800}
+.nt{display:block;color:var(--mut);font-size:13px;font-weight:600;margin-top:6px}
+.steps{margin:10px 0 0;padding-left:20px}.steps li{margin:8px 0;font-weight:600}
+.rb{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:14px}.rb span{width:22px;color:var(--mut)}.rb i{display:block;height:12px;border-radius:6px;background:var(--g)}.rb em{font-style:normal;font-weight:800;min-width:42px;text-align:right}
+table.rv{font-size:14px}
 .more summary{margin-top:8px;color:var(--g);font-weight:800;font-size:14px}table.grid{table-layout:fixed;min-width:300px}
 table.grid th{padding:4px 0;text-align:center;font-size:11px;border:0;color:var(--g)}
 table.grid td{text-align:center;font-size:11px;padding:7px 0;color:#131F27;cursor:pointer;border:2px solid var(--bg);border-radius:5px;font-weight:800}
@@ -74,7 +80,7 @@ select{font:inherit;padding:10px;border:2px solid var(--ink);border-radius:12px;
 <script>
 /* Your Supabase URL and key now live in config.js, so updating this file never overwrites them. */
 const SUPABASE_URL = (window.HDYF && window.HDYF.url) || 'https://laxttgxwcfzbqiblirrq.supabase.co';
-const SUPABASE_KEY = (window.HDYF && window.HDYF.key) || 'sb_publishable_wn4OkE7JeObpjn4nX-IZ3w_AlN_FyY1';
+const SUPABASE_KEY = (window.HDYF && window.HDYF.key) || 'PASTE_PUBLIC_KEY_HERE';
 const BASE = SUPABASE_URL.replace(/\/rest\/v1\/?$/, '').replace(/\/+$/, '');
 /* ====================================================================== */
 
@@ -190,14 +196,14 @@ async function home() {
     shell('<div class="card"><b>Can’t reach the scoreboard.</b><p class="mut" style="margin:6px 0 0">' + esc(e.message) + '</p></div><button class="blue" id="pr">Practice anyway</button>');
     $('#pr').onclick = () => practice(); return;
   }
-  const by = {}; rows.forEach(r => (by[r.quiz_date] = by[r.quiz_date] || []).push(r));
+  ROWS = rows; const by = {}; rows.forEach(r => (by[r.quiz_date] = by[r.quiz_date] || []).push(r));
   Object.values(by).forEach(a => a.sort((x, y) => x.score - y.score));
   const tr = by[today] || [], mine = tr.find(r => isMe(r.username));
   SN = streak(rows.filter(r => isMe(r.username)).map(r => r.quiz_date));
   const nq = Object.values(CFG.counts).reduce((a, b) => a + b, 0);
 
   let h = '<div class="card hero pop">';
-  if (mine) h += '<p class="mut" style="margin:0">Today’s result</p><div class="big">' + f1(+mine.score) + ' s</div><p class="mut" style="margin:6px 0 0">Rank ' + (tr.indexOf(mine) + 1) + ' of ' + tr.length + '. Time ' + f1(+mine.total_seconds) + ' s plus ' + mine.misses + ' wrong × ' + CFG.penalty + ' s. New quiz at midnight US Eastern.</p>';
+  if (mine) h += '<p class="mut" style="margin:0">Today’s result</p><div class="big">' + f1(+mine.score) + ' s</div><p class="mut" style="margin:6px 0 0">Rank ' + (tr.indexOf(mine) + 1) + ' of ' + tr.length + '. Time ' + f1(+mine.total_seconds) + ' s plus ' + mine.misses + ' wrong × ' + CFG.penalty + ' s. New quiz at midnight US Eastern.</p><button id="rv" style="margin-top:12px">Review my answers</button>';
   else h += '<div class="kick">TODAY’S FIGURING</div><div class="big">' + nq + ' questions</div><p class="mut" style="margin-top:6px">Same set for every mate. Wrong answers add ' + CFG.penalty + ' s. One scored try per day.</p><button id="play">Start today’s quiz</button>';
   h += '</div><button class="blue" id="pr">Practice<small>and tips &amp; tricks</small></button>';
 
@@ -223,9 +229,11 @@ async function home() {
     window._worst = cmp[0] && cmp[0].d > 0.05 ? cmp[0].k : null;
     h += '<h2>How you compare to the average</h2><div class="card"><table><tr><th>Type</th><th class="n">You</th><th class="n">Average</th><th class="n">Difference</th></tr>' + cmp.map(r => '<tr><td>' + CATN[r.k] + '</td><td class="n">' + f1(r.a) + ' s</td><td class="n">' + f1(r.b) + ' s</td><td class="n ' + (r.d > 0.05 ? 'warn' : r.d < -0.05 ? 'good' : '') + '">' + (r.d > 0.05 ? '+' : r.d < -0.05 ? '−' : '') + f1(Math.abs(r.d)) + ' s</td></tr>').join('') + '</table><p class="mut" style="margin:8px 0 0">Average seconds per question over the last 30 days, compared with all players. <span class="warn">+ red</span> is slower than average and <span class="good">− green</span> is faster.</p>' + (window._worst ? '<button class="ghost sm" id="tp" style="margin-top:10px">Tips for ' + CATN[window._worst] + '</button>' : '') + '</div>';
   }
-  h += '<button class="ghost" id="mr" style="width:100%;margin-top:18px">Daily calendar reminder</button>';
+  h += '<div style="display:flex;gap:10px;margin-top:18px"><button class="ghost" id="mr" style="flex:1;font-size:12px;padding:12px 8px">Daily calendar reminder</button><button class="ghost" id="ah" style="flex:1;font-size:12px;padding:12px 8px">Add app to home screen</button></div>';
   shell(h);
   $('#mr').onclick = () => more();
+  $('#ah').onclick = install;
+  if ($('#rv')) $('#rv').onclick = () => review(today);
   if ($('#tp')) $('#tp').onclick = () => tips(TOPICOF[window._worst], true);
   $('#pr').onclick = () => practice();
   if ($('#play')) $('#play').onclick = () => {
@@ -234,7 +242,7 @@ async function home() {
       if (!log) return home();
       const total = log.reduce((s, x) => s + x.t, 0), misses = log.reduce((s, x) => s + x.m, 0), score = total + misses * CFG.penalty;
       $('#app').innerHTML = '<p class="mut c" style="margin-top:80px">Saving your score…</p>';
-      try { await api('scores', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ username: user, quiz_date: today, total_seconds: +total.toFixed(2), misses, score: +score.toFixed(2), detail: log.map(({ c, t, m }) => ({ c, t, m })) }) }); }
+      try { await api('scores', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ username: user, quiz_date: today, total_seconds: +total.toFixed(2), misses, score: +score.toFixed(2), detail: log.map(({ c, t, m, x }) => ({ c, t, m, x })) }) }); }
       catch (e) { if (e.status !== 409) { shell('<div class="card"><b>Couldn’t save your score.</b><p class="mut">' + esc(e.message) + '</p></div><button id="b">Back</button>'); $('#b').onclick = home; return; } }
       home();
     });
@@ -276,6 +284,7 @@ function practice(banner) {
   x += '<div class="card" style="margin-top:12px">' + Object.keys(opn).map(o => '<label class="row2"><span>' + opn[o] + '</span><input type="checkbox" class="op" value="' + o + '"' + (P.ops.includes(o) ? ' checked' : '') + '></label>').join('') +
     [['addMax', 'Add/subtract up to'], ['mulA', 'Times tables up to'], ['mulB', 'Multiplied by up to'], ['secs', 'Seconds']].map(([k, l]) => '<label class="row2"><span>' + l + '</span><input type="number" id="p_' + k + '" value="' + P[k] + '"></label>').join('') +
     '<label class="row2"><span>Focus on my slow spots</span><input type="checkbox" id="p_weak"' + (P.weak ? ' checked' : '') + '></label></div>';
+  x += '<h2>Table records</h2><div class="card" id="rec"><p class="mut" style="margin:0">Loading…</p></div>';
   if (slow.length) {
     x += '<h2>Where you’re slowest</h2><div class="card"><table><tr><th>Type</th><th class="n">Avg</th><th class="n">Count</th></tr>' + slow.map(r => '<tr><td>' + esc(r.c) + '</td><td class="n warn">' + f1(r.m) + ' s</td><td class="n">' + r.n + '</td></tr>').join('') + '</table></div>' +
       slow.slice(0, 3).map(r => '<div class="tip"><b>' + esc(r.c) + '</b>' + esc(tipFor(r.c)) + '<details class="more"><summary>More tips: ' + TOPIC[topicOf(r.c)] + '</summary>' + tipsHtml(topicOf(r.c)) + '</details></div>').join('');
@@ -286,6 +295,7 @@ function practice(banner) {
     x += '<h2>Recent sessions</h2><div class="card"><table><tr><th>Date</th><th class="n">Solved</th><th class="n">Avg</th></tr>' + h.slice(-6).reverse().map(s => '<tr><td>' + esc(s.d.slice(5)) + '</td><td class="n">' + s.s.length + '</td><td class="n">' + f1(avg(s.s.map(e => e[1]))) + ' s</td></tr>').join('') + '</table><p class="mut" style="margin:8px 0 0">Practice history is saved in this browser only.</p></div>';
   }
   shell(x);
+  loadRecords();
   $('#back').onclick = home;
   $('#tt').onclick = () => tables('mul');
   $('#dt').onclick = () => tables('div');
@@ -351,6 +361,7 @@ function tablesTest(kd) {
       const f = {};
       log.forEach(e => { const [a, b] = K.parse(e.x); f[a + 'x' + b] = { t: Math.max(.2, +(e.t - (base[String(K.ans(a, b)).length] || .8)).toFixed(2)), m: e.m }; });
       const key = K.key + user.toLowerCase(), runs = lsGet(key, []); runs.push({ d: today, f }); lsSet(key, runs.slice(-30));
+      if (log.length === q.length) { const tot = log.reduce((a, e) => a + e.t, 0), ms = log.reduce((a, e) => a + e.m, 0); api('table_records', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ username: user, kind: kd, total_seconds: +tot.toFixed(2), misses: ms, score: +(tot + ms * CFG.penalty).toFixed(2) }) }).catch(() => {}); }
       tables(kd);
     });
   });
@@ -418,19 +429,64 @@ function ttMeta(kd) {
 }
 function wkMeta() { const n = weakPick().length * 2; return n ? n + ' questions · about ' + Math.max(1, Math.round(n * 3.5 / 60)) + ' min' : 'Take a table test first'; }
 
+/* ---- review answers, install help, table records ---- */
+let ROWS = [];
+const ansOf = t => { const m = t.match(/^(\d+) ([+−×÷]) (\d+)$/); if (m) { const a = +m[1], b = +m[3]; return m[2] === '+' ? a + b : m[2] === '−' ? a - b : m[2] === '×' ? a * b : a / b; } const q = t.match(/^(\d+)²$/); return q ? q[1] * q[1] : ''; };
+function review(date) {
+  const dates = [...new Set(ROWS.filter(r => isMe(r.username)).map(r => r.quiz_date))].sort().reverse();
+  if (!dates.length) return home();
+  if (!dates.includes(date)) date = dates[0];
+  const day = ROWS.filter(r => r.quiz_date === date).sort((a, b) => a.score - b.score), me = day.find(r => isMe(r.username)), d = me.detail || [], regen = makeQuiz(date);
+  const rows = d.map((e, i) => {
+    const q = e.x || (regen[i] && regen[i].c === e.c ? regen[i].t : null);
+    const xs = day.map(r => r.detail && r.detail[i]).filter(z => z && z.c === e.c && (!z.x || !e.x || z.x === e.x)).map(z => z.t), a = xs.length ? avg(xs) : null;
+    return { i, q, e, a, df: a == null ? null : e.t - a };
+  });
+  const faster = rows.filter(r => r.df != null && r.df < -0.05).length;
+  shell('<button class="ghost sm" id="back">← Back</button><h2 style="margin-top:12px">Review your answers</h2><select id="rd" aria-label="Which day">' + dates.map(x => '<option value="' + x + '"' + (x === date ? ' selected' : '') + '>' + x + (x === today ? ' (today)' : '') + '</option>').join('') + '</select>' +
+    '<div class="card"><b>Score ' + f1(+me.score) + ' s · rank ' + (day.indexOf(me) + 1) + ' of ' + day.length + '</b><p class="mut" style="margin:6px 0 0">You were faster than the average on ' + faster + ' of ' + rows.length + ' questions.</p></div>' +
+    '<div class="card"><table class="rv"><tr><th>#</th><th>Question</th><th class="n">You</th><th class="n">Avg</th><th class="n">+/−</th></tr>' + rows.map(r => '<tr><td>' + (r.i + 1) + '</td><td>' + (r.q ? esc(r.q) + (ansOf(r.q) !== '' ? ' = ' + ansOf(r.q) : '') : esc(CATN[r.e.c] || r.e.c)) + '</td><td class="n">' + f1(r.e.t) + (r.e.m ? '*' : '') + '</td><td class="n">' + (r.a == null ? '–' : f1(r.a)) + '</td><td class="n ' + (r.df > 0.05 ? 'warn' : r.df < -0.05 ? 'good' : '') + '">' + (r.df == null ? '–' : (r.df > 0.05 ? '+' : r.df < -0.05 ? '−' : '') + f1(Math.abs(r.df))) + '</td></tr>').join('') + '</table>' +
+    '<p class="mut" style="margin:8px 0 0">Times are in seconds. * means a wrong answer came first. The average is every player that day. <span class="warn">+ red</span> is slower than average, <span class="good">− green</span> is faster.</p></div>');
+  $('#back').onclick = home;
+  $('#rd').onchange = e => review(e.target.value);
+}
+function install() {
+  const ua = navigator.userAgent, and = /Android/.test(ua), ios = !and;
+  const box = (t, list, open) => '<div class="card"><details' + (open ? ' open' : '') + '><summary>' + t + '</summary><ol class="steps">' + list.map(x => '<li>' + x + '</li>').join('') + '</ol></details></div>';
+  shell('<button class="ghost sm" id="back">← Back</button><h2 style="margin-top:12px">Add to your home screen</h2><p class="mut">Open the quiz like an app, with the bowler-hat icon, one tap from your home screen.</p>' +
+    box('iPhone and iPad (Safari)', ['Open this page in <b>Safari</b>.', 'Tap the <b>Share</b> button, the square with an arrow pointing up.', 'Scroll down and tap <b>Add to Home Screen</b>.', 'Tap <b>Add</b> in the top corner.'], ios) +
+    box('Android (Chrome)', ['Open this page in <b>Chrome</b>.', 'Tap the <b>⋮ menu</b> in the top corner.', 'Tap <b>Add to Home screen</b> (or <b>Install app</b>).', 'Tap <b>Add</b>, then confirm.'], and));
+  $('#back').onclick = home;
+}
+async function loadRecords() {
+  const el = $('#rec'); if (!el) return;
+  const t = s => { s = Math.round(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  try {
+    const r = await api('table_records?select=username,kind,score&order=score.asc&limit=1000');
+    const block = (kd, name) => {
+      const best = {}; r.filter(x => x.kind === kd).forEach(x => { const k = x.username.toLowerCase(); if (!best[k] || +x.score < +best[k].score) best[k] = x; });
+      const list = Object.values(best).sort((a, b) => a.score - b.score), top = list.slice(0, 8), mine = list.findIndex(x => isMe(x.username));
+      const row = (x, i) => '<div class="rb"' + (isMe(x.username) ? ' style="font-weight:800"' : '') + '><span>' + (i + 1) + '</span><b style="width:84px;overflow:hidden;text-overflow:ellipsis">' + esc(x.username) + '</b><i style="width:' + Math.max(8, list[0].score / x.score * 100 * 0.45) + '%"></i><em>' + t(+x.score) + '</em></div>';
+      return '<b>' + name + '</b>' + (list.length ? top.map(row).join('') + (mine > 7 ? '<div class="mut" style="margin:4px 0">…</div>' + row(list[mine], mine) : '') : '<p class="mut" style="margin:6px 0">No records yet. Finish a full test to set the first one.</p>');
+    };
+    el.innerHTML = block('mul', 'Multiplication table, fastest full run') + '<div style="height:14px"></div>' + block('div', 'Division table, fastest full run') + '<p class="mut" style="margin:10px 0 0">Time to answer all 121 facts plus ' + CFG.penalty + ' s per wrong answer, shown as minutes:seconds. Each player’s best run counts.</p>';
+  } catch (e) { el.innerHTML = '<p class="mut" style="margin:0">Records aren’t available yet.</p>'; }
+}
+
 /* ---- tips and tricks ---- */
 const TOPIC = { add: 'Addition', sub: 'Subtraction', mul: 'Times tables', mul2: 'Bigger multiplication', sq: 'Squares', div: 'Division', est: 'Estimating and checking' };
 const TOPICOF = { add: 'add', sub: 'sub', mult: 'mul', mult2: 'mul2', div: 'div', square: 'sq' };
 const TIPS = {
-  add: ['Work left to right|Say the biggest chunk first. 58 + 36: 58 + 30 = 88, then + 6 = 94.', 'Round up, then take back|47 + 29: add 30 to get 77, then take away 1 for 76.', 'Bridge to the next ten|68 + 7: add 2 to reach 70, then the other 5 for 75.', 'Three digits, biggest first|345 + 278: 345 + 200 = 545, + 70 = 615, + 8 = 623.', 'Pair friendly numbers|In a list, join numbers that make 10 or 100 first. 36 + 17 + 4: 36 + 4 = 40, then 57.'],
-  sub: ['Subtract in chunks|92 − 37: 92 − 30 = 62, then − 7 = 55. No borrowing needed.', 'Round, then fix it|92 − 39: take 40 to get 52, then add back 1 for 53.', 'Count up instead|71 − 48: 48 up to 50 is 2, 50 up to 71 is 21, so the gap is 23.', 'Shift both numbers|83 − 48: add 2 to both and do 85 − 50 = 35. The gap stays the same.', 'Dodge the borrow|If the ones digit gets bigger, take the next ten and add the extra back. 64 − 28: 64 − 30 = 34, + 2 = 36.'],
-  mul: ['×9: ten times, minus one|9 × 6 = 60 − 6 = 54. The digits of the answer always add to 9.', '×5: half of ×10|5 × 8 is half of 80, so 40. 5 × 7 is half of 70, so 35.', '×4 and ×8: double again|4 × 7: double 7 to 14, double again to 28. For ×8, double three times.', '×12: ten times plus two times|12 × 8 = 80 + 16 = 96.', '×6: ×5 plus one more|6 × 7 = 35 + 7 = 42.', '×11 with two digits|Add the digits and put the sum in the middle. 52 × 11 = 5 (5+2) 2 = 572. If the sum is 10 or more, carry: 68 × 11 = 6 (14) 8 = 748.', 'Hang on to a square you know|7 × 8 = 7 × 7 + 7 = 56. Numbers two apart: 6 × 8 = 7² − 1 = 48.', 'Remember the 7s and 8s|56 = 7 × 8 because the digits 5, 6, 7, 8 run in order.'],
-  mul2: ['Left to right|47 × 6 = 40 × 6 + 7 × 6 = 240 + 42 = 282.', 'Round and adjust|39 × 7 = 40 × 7 − 7 = 273.', 'Double one, halve the other|35 × 6 = 70 × 3 = 210. 25 × 18 = 50 × 9 = 450.', '×25: quarter it, then ×100|25 × 44: 44 ÷ 4 = 11, so 1100.', 'Split one number|23 × 34 = 23 × 30 + 23 × 4 = 690 + 92 = 782.', 'Round one factor|48 × 19 = 48 × 20 − 48 = 960 − 48 = 912.', 'Break a factor apart|45 × 14 = 45 × 7 × 2 = 315 × 2 = 630.', 'Same tens digit, ones add to 10|43 × 47: 4 × 5 = 20, then 3 × 7 = 21, so 2021.', 'Big chunks first|312 × 4 = 300 × 4 + 12 × 4 = 1200 + 48 = 1248.'],
-  sq: ['Ends in 5|65²: 6 × 7 = 42, then attach 25 to get 4225.', 'Go up and down from a ten|43² = (40 × 46) + 3² = 1840 + 9 = 1849. Move the same distance each way, then add the square of that distance.', 'Near 50|52² = 2500 + 100 × 2 + 4 = 2704. 47² = 2500 − 300 + 9 = 2209.', 'Learn the landmarks|13² 169 · 14² 196 · 15² 225 · 16² 256 · 17² 289 · 18² 324 · 19² 361 · 20² 400 · 21² 441 · 22² 484 · 23² 529 · 24² 576 · 25² 625.', 'Step from a neighbour|17² = 16² + 16 + 17 = 256 + 33 = 289.', 'Numbers around a middle|27 × 33 = 30² − 3² = 900 − 9 = 891.'],
-  div: ['Chunk it left to right|258 ÷ 6: 6 × 40 = 240, leaving 18, and 18 ÷ 6 = 3, so 43.', 'Guess the size first|400 ÷ 8 is about 50, so the answer has two digits. Knowing that stops silly mistakes.', 'Run the times table backwards|63 ÷ 9 asks: what times 9 makes 63? It is 7.', 'Split the divisor|÷12 is ÷4 then ÷3. 168 ÷ 12: 168 ÷ 4 = 42, 42 ÷ 3 = 14.', 'Shrink both numbers|270 ÷ 15: divide both by 5 to get 54 ÷ 3 = 18.', '÷5 and ÷25|÷5: double it and ÷10, so 135 ÷ 5 = 270 ÷ 10 = 27. ÷25: multiply by 4 and ÷100, so 350 ÷ 25 = 14.', 'Divisibility checks|2: last digit even. 5: ends in 0 or 5. 3 or 9: digit sum divides by 3 or 9. 4: last two digits divide by 4. 6: passes both 2 and 3. 7254 has digit sum 18, so 9 goes in.', 'Check by multiplying back|If 258 ÷ 6 = 43, then 43 × 6 = 240 + 18 = 258.'],
-  est: ['Round to friendly numbers|62 × 48 is about 60 × 50 = 3000. The exact answer is 2976.', 'Round opposite ways|48 × 52 ≈ 50 × 50 = 2500. Nudging one up and one down keeps the answer close.', 'Tips in two steps|15% of 64: 10% is 6.40, half of that is 3.20, total 9.60.', 'Flip a percentage|8% of 50 is the same as 50% of 8, which is 4.', 'Check the last digit|37 × 8 must end in 6 because 7 × 8 = 56. If your answer ends differently, redo it.', 'Estimate first|A rough answer tells you how big the real one should be before you start the exact work.']
+  add: [['Work left to right', 'Say the biggest chunk first, then the rest.', ['58 + 36', '58 + 30 + 6', '88 + 6', '94']], ['Round up, then take back', 'Add a friendly number, then fix it.', ['47 + 29', '47 + 30 − 1', '77 − 1', '76']], ['Bridge to the next ten', 'Use the first part to reach a ten.', ['68 + 7', '68 + 2 + 5', '70 + 5', '75']], ['Three digits, biggest first', 'Hundreds, then tens, then ones.', ['345 + 278', '345 + 200 + 70 + 8', '545 + 70 + 8', '615 + 8', '623']], ['Pair friendly numbers', 'In a list, join numbers that make 10 or 100.', ['36 + 17 + 4', '(36 + 4) + 17', '40 + 17', '57']]],
+  sub: [['Subtract in chunks', 'Take away the tens, then the ones. No borrowing.', ['92 − 37', '92 − 30 − 7', '62 − 7', '55']], ['Round, then fix it', 'Take away a round number, then adjust.', ['92 − 39', '92 − 40 + 1', '52 + 1', '53']], ['Count up', 'Measure the gap by counting up to the bigger number.', ['71 − 48', '2 + 21', '23'], '48 to 50 is 2, then 50 to 71 is 21.'], ['Shift both numbers', 'Add the same amount to both. The gap stays the same.', ['83 − 48', '85 − 50', '35']], ['Dodge the borrow', 'If the ones digit gets bigger, take away a ten more and add the extra back.', ['64 − 28', '64 − 30 + 2', '34 + 2', '36']]],
+  mul: [['×9: ten times, minus one', 'Multiply by 10, then take away one copy. The digits of the answer always add to 9.', ['9 × 6', '60 − 6', '54']], ['×5: half of ×10', 'Do ×10, then halve it.', ['5 × 8', '80 ÷ 2', '40']], ['×4: double twice', 'Halve one number and double the other.', ['4 × 7', '2 × 14', '28']], ['×8: double three times', 'Halve, halve, halve. Double, double, double.', ['8 × 6', '4 × 12', '2 × 24', '48']], ['×12: ten times plus two times', 'Split 12 into 10 and 2.', ['12 × 8', '10 × 8 + 2 × 8', '80 + 16', '96']], ['×6: five times plus one more', 'Do ×5, then add one more copy.', ['6 × 7', '5 × 7 + 7', '35 + 7', '42']], ['×11, two digits', 'Add the two digits and put the sum between them.', [['52 × 11', '~ middle: 5 + 2 = 7', '572'], ['68 × 11', '~ middle: 6 + 8 = 14, carry the 1', '748']]], ['Lean on a square you know', 'Start from a square, then adjust.', [['7 × 8', '7 × 7 + 7', '49 + 7', '56'], ['6 × 8', '7 × 7 − 1', '49 − 1', '48']], 'Two numbers apart? It is the middle square minus 1.'], ['Remember the 7s and 8s', 'The digits 5, 6, 7, 8 run in order: 56 = 7 × 8.']],
+  mul2: [['Left to right', 'Split into tens and ones, multiply each, add.', ['47 × 6', '40 × 6 + 7 × 6', '240 + 42', '282']], ['Round and adjust', 'Round up to a friendly number, then take back.', ['39 × 7', '40 × 7 − 7', '280 − 7', '273']], ['Double one, halve the other', 'The answer stays the same but gets easier.', [['35 × 6', '70 × 3', '210'], ['25 × 18', '50 × 9', '450']]], ['×25: quarter it, then ×100', '25 is a quarter of 100.', ['25 × 44', '11 × 100', '1100'], '44 ÷ 4 = 11.'], ['Split one number', 'Break one number into tens and ones.', ['23 × 34', '23 × 30 + 23 × 4', '690 + 92', '782']], ['Round one factor', 'Round it up, then take the extra copies back.', ['48 × 19', '48 × 20 − 48', '960 − 48', '912']], ['Break a factor apart', 'Split a number into smaller factors.', ['45 × 14', '45 × 7 × 2', '315 × 2', '630']], ['Same tens, ones add to 10', 'Tens digit times the next number up, then the ones digits, joined together.', ['43 × 47', '~ tens: 4 × 5 = 20', '~ ones: 3 × 7 = 21', '2021']], ['Big chunks first', 'Hundreds first, then the rest.', ['312 × 4', '300 × 4 + 12 × 4', '1200 + 48', '1248']]],
+  sq: [['Ends in 5', 'Tens digit times the next number up, then attach 25.', ['65²', '~ 6 × 7 = 42', '4225']], ['Go up and down from a ten', 'Move the same distance each way, multiply, add that distance squared.', ['43²', '40 × 46 + 3²', '1840 + 9', '1849']], ['Near 50', 'Start at 2500, add or take 100 per step away, then add the step squared.', [['52²', '2500 + 200 + 4', '2704'], ['47²', '2500 − 300 + 9', '2209']]], ['Learn the landmarks', 'These come up constantly.', null, '13² = 169 · 14² = 196 · 15² = 225 · 16² = 256 · 17² = 289 · 18² = 324 · 19² = 361 · 20² = 400 · 21² = 441 · 22² = 484 · 23² = 529 · 24² = 576 · 25² = 625'], ['Step from a neighbour', 'Add the two numbers to the square before it.', ['17²', '16² + 16 + 17', '256 + 33', '289']], ['Numbers around a middle', 'Two numbers equally far from a round middle.', ['27 × 33', '30² − 3²', '900 − 9', '891']]],
+  div: [['Chunk it left to right', 'Take out the big multiples first, then finish the rest.', ['258 ÷ 6', '240 ÷ 6 + 18 ÷ 6', '40 + 3', '43']], ['Guess the size first', 'Knowing 400 ÷ 8 is about 50 tells you the answer has two digits.'], ['Run the times table backwards', 'Ask what times the divisor gives the number.', ['63 ÷ 9', '~ 7 × 9 = 63', '7']], ['Split the divisor', 'Divide by the pieces one at a time.', ['168 ÷ 12', '168 ÷ 4 ÷ 3', '42 ÷ 3', '14']], ['Shrink both numbers', 'Divide both by the same number first.', ['270 ÷ 15', '54 ÷ 3', '18'], 'Both numbers divided by 5.'], ['÷5: double it, then ÷10', 'Doubling and dividing by 10 is the same as dividing by 5.', ['135 ÷ 5', '270 ÷ 10', '27']], ['÷25: ×4, then ÷100', 'Four 25s make 100.', ['350 ÷ 25', '1400 ÷ 100', '14']], ['Divisibility checks', 'Quick tests before you divide.', null, '2: last digit even · 3 or 9: digit sum divides by 3 or 9 · 4: last two digits divide by 4 · 5: ends in 0 or 5 · 6: passes both the 2 and 3 tests · 10: ends in 0'], ['Check by multiplying back', 'If 258 ÷ 6 = 43, then 43 × 6 should give 258.']],
+  est: [['Round to friendly numbers', 'Round each number, then multiply.', ['62 × 48', '60 × 50', '3000'], 'The exact answer is 2976.'], ['Round opposite ways', 'Nudge one number up and the other down to stay close.', ['48 × 52', '50 × 50', '2500'], 'The exact answer is 2496.'], ['Tip in two steps', '15% is 10% plus half of that.', ['15% of 64', '6.40 + 3.20', '9.60']], ['Flip a percentage', 'x% of y is the same as y% of x.', ['8% of 50', '50% of 8', '4']], ['Check the last digit', 'The last digit of a product only depends on the last digits. 37 × 8 must end in 6 because 7 × 8 = 56.'], ['Estimate first', 'A rough answer tells you how big the real one should be before you start.']]
 };
-const tipsHtml = k => TIPS[k].map(t => { const [h, b] = t.split('|'); return '<div class="t2"><b>' + esc(h) + '</b>' + esc(b) + '</div>'; }).join('');
+const exHtml = e => '<div class="ex">' + e.map((l, i) => l[0] === '~' ? '<div class="m">' + esc(l.slice(1).trim()) + '</div>' : '<div' + (i === e.length - 1 && i > 0 ? ' class="r"' : '') + '>' + (i ? '= ' : '') + esc(l) + '</div>').join('') + '</div>';
+const tipsHtml = k => TIPS[k].map(([h, r, ex, nt]) => '<div class="t2"><b>' + esc(h) + '</b>' + (r ? '<span class="rule">' + esc(r) + '</span>' : '') + (ex ? (Array.isArray(ex[0]) ? ex : [ex]).map(exHtml).join('') : '') + (nt ? '<span class="nt">' + esc(nt) + '</span>' : '') + '</div>').join('');
 const topicOf = c => c.startsWith('Add') ? 'add' : c.startsWith('Sub') ? 'sub' : c[0] === '×' ? 'mul' : c[0] === '÷' ? 'div' : 'est';
 function tips(open, fromHome) {
   shell('<button class="ghost sm" id="back">← Back</button><h2 style="margin-top:12px">Tips and tricks</h2><p class="mut">Short versions of classic mental-math methods, based on Secrets of Mental Math by Arthur Benjamin and Michael Shermer. Tap a topic to open it.</p>' + Object.keys(TOPIC).map(k => '<div class="card"><details' + (k === open ? ' open' : '') + '><summary>' + TOPIC[k] + '</summary>' + tipsHtml(k) + '</details></div>').join(''));
