@@ -56,6 +56,7 @@ textarea{resize:vertical;margin-top:10px;display:block}.gridwrap{overflow-x:auto
 button small{display:block;font-size:11px;letter-spacing:.8px;opacity:.75;margin-top:2px;font-weight:700}
 .fb{margin-top:28px;border-top:2px solid var(--line);padding-top:14px}
 .fb summary,.card summary{cursor:pointer}
+.fb details{padding:12px 0;border-bottom:2px solid var(--line)}.fb summary::after{content:'+';float:right;font-size:18px;line-height:1}.fb details[open]>summary::after{content:'−'}.fb .steps{margin:6px 0 10px}
 .fb summary{color:var(--mut);font-weight:800;font-size:13px;letter-spacing:.8px;text-transform:uppercase}
 .card summary{font:900 18px 'Playfair Display',Georgia,serif;padding:2px 0}
 .card details>div:first-of-type,.card>div.t2:first-of-type{margin-top:10px}
@@ -64,6 +65,7 @@ button small{display:block;font-size:11px;letter-spacing:.8px;opacity:.75;margin
 .ex div{font-weight:700}.ex div:first-child{font-weight:800}.ex .m{color:var(--mut);font-size:13px;font-weight:600;padding-left:14px}.ex .r{color:var(--g);font-weight:800}
 .nt{display:block;color:var(--mut);font-size:13px;font-weight:600;margin-top:6px}
 .steps{margin:10px 0 0;padding-left:20px}.steps li{margin:8px 0;font-weight:600}
+.lnk{display:block;width:auto;background:none;border:0;border-radius:0;padding:10px 0 0;color:var(--mut);font:700 12px Montserrat,sans-serif;text-transform:none;letter-spacing:.2px;text-decoration:underline}.lnk:active{transform:none}
 .rb{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:14px}.rb span{width:22px;color:var(--mut)}.rb i{display:block;height:12px;border-radius:6px;background:var(--g)}.rb em{font-style:normal;font-weight:800;min-width:42px;text-align:right}
 table.rv{font-size:14px}
 .more summary{margin-top:8px;color:var(--g);font-weight:800;font-size:14px}table.grid{table-layout:fixed;min-width:300px}
@@ -229,15 +231,15 @@ async function home() {
     window._worst = cmp[0] && cmp[0].d > 0.05 ? cmp[0].k : null;
     h += '<h2>How you compare to the average</h2><div class="card"><table><tr><th>Type</th><th class="n">You</th><th class="n">Average</th><th class="n">Difference</th></tr>' + cmp.map(r => '<tr><td>' + CATN[r.k] + '</td><td class="n">' + f1(r.a) + ' s</td><td class="n">' + f1(r.b) + ' s</td><td class="n ' + (r.d > 0.05 ? 'warn' : r.d < -0.05 ? 'good' : '') + '">' + (r.d > 0.05 ? '+' : r.d < -0.05 ? '−' : '') + f1(Math.abs(r.d)) + ' s</td></tr>').join('') + '</table><p class="mut" style="margin:8px 0 0">Average seconds per question over the last 30 days, compared with all players. <span class="warn">+ red</span> is slower than average and <span class="good">− green</span> is faster.</p>' + (window._worst ? '<button class="ghost sm" id="tp" style="margin-top:10px">Tips for ' + CATN[window._worst] + '</button>' : '') + '</div>';
   }
-  h += '<div style="display:flex;gap:10px;margin-top:18px"><button class="ghost" id="mr" style="flex:1;font-size:12px;padding:12px 8px">Daily calendar reminder</button><button class="ghost" id="ah" style="flex:1;font-size:12px;padding:12px 8px">Add app to home screen</button></div>';
+  h += '<button class="ghost" id="mr" style="width:100%;margin-top:18px">Daily calendar reminder</button>';
   shell(h);
   $('#mr').onclick = () => more();
-  $('#ah').onclick = install;
   if ($('#rv')) $('#rv').onclick = () => review(today);
   if ($('#tp')) $('#tp').onclick = () => tips(TOPICOF[window._worst], true);
   $('#pr').onclick = () => practice();
   if ($('#play')) $('#play').onclick = () => {
     const Q = makeQuiz(today);
+    api('quiz_starts', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ username: user, quiz_date: today }) }).catch(() => {});
     run(i => Q[i], { n: Q.length }, async log => {
       if (!log) return home();
       const total = log.reduce((s, x) => s + x.t, 0), misses = log.reduce((s, x) => s + x.m, 0), score = total + misses * CFG.penalty;
@@ -465,11 +467,11 @@ async function loadRecords() {
     const r = await api('table_records?select=username,kind,score&order=score.asc&limit=1000');
     const block = (kd, name) => {
       const best = {}; r.filter(x => x.kind === kd).forEach(x => { const k = x.username.toLowerCase(); if (!best[k] || +x.score < +best[k].score) best[k] = x; });
-      const list = Object.values(best).sort((a, b) => a.score - b.score), top = list.slice(0, 8), mine = list.findIndex(x => isMe(x.username));
-      const row = (x, i) => '<div class="rb"' + (isMe(x.username) ? ' style="font-weight:800"' : '') + '><span>' + (i + 1) + '</span><b style="width:84px;overflow:hidden;text-overflow:ellipsis">' + esc(x.username) + '</b><i style="width:' + Math.max(8, list[0].score / x.score * 100 * 0.45) + '%"></i><em>' + t(+x.score) + '</em></div>';
+      const list = Object.values(best).sort((a, b) => a.score - b.score), top = list.slice(0, 8), mine = list.findIndex(x => isMe(x.username)), mx = Math.max(1, ...top.map(y => +y.score), mine > -1 ? +list[mine].score : 0);
+      const row = (x, i) => '<div class="rb"' + (isMe(x.username) ? ' style="font-weight:800"' : '') + '><span>' + (i + 1) + '</span><b style="width:84px;overflow:hidden;text-overflow:ellipsis">' + esc(x.username) + '</b><i style="width:' + Math.max(6, x.score / mx * 45) + '%"></i><em>' + t(+x.score) + '</em></div>';
       return '<b>' + name + '</b>' + (list.length ? top.map(row).join('') + (mine > 7 ? '<div class="mut" style="margin:4px 0">…</div>' + row(list[mine], mine) : '') : '<p class="mut" style="margin:6px 0">No records yet. Finish a full test to set the first one.</p>');
     };
-    el.innerHTML = block('mul', 'Multiplication table, fastest full run') + '<div style="height:14px"></div>' + block('div', 'Division table, fastest full run') + '<p class="mut" style="margin:10px 0 0">Time to answer all 121 facts plus ' + CFG.penalty + ' s per wrong answer, shown as minutes:seconds. Each player’s best run counts.</p>';
+    el.innerHTML = block('mul', 'Multiplication table, fastest full run') + '<div style="height:14px"></div>' + block('div', 'Division table, fastest full run') + '<p class="mut" style="margin:10px 0 0">Time to answer all 121 facts plus ' + CFG.penalty + ' s per wrong answer, shown as minutes:seconds. Shorter bar means a faster time. Each player’s best run counts.</p>';
   } catch (e) { el.innerHTML = '<p class="mut" style="margin:0">Records aren’t available yet.</p>'; }
 }
 
@@ -496,7 +498,7 @@ function tips(open, fromHome) {
 /* ---- reminders, email sign-up and feedback ---- */
 const say = (sel, t, ok) => { const e = $(sel); e.textContent = t; e.className = ok ? 'good' : 'warn'; };
 let lastFb = 0;
-const fbFooter = () => '<details class="fb"><summary>Send feedback</summary><select id="fk" aria-label="Type of feedback"><option value="idea">Idea</option><option value="bug">Something’s broken</option><option value="other">Other</option></select><textarea id="fm" maxlength="1000" rows="3" placeholder="Tell us what you think" aria-label="Your feedback"></textarea><button id="fs" style="margin-top:10px">Send</button><p id="m2" class="mut" style="margin:8px 0 0"></p></details>';
+const fbFooter = () => '<div class="fb"><details><summary>Send feedback</summary><select id="fk" aria-label="Type of feedback"><option value="idea">Idea</option><option value="bug">Something’s broken</option><option value="other">Other</option></select><textarea id="fm" maxlength="1000" rows="3" placeholder="Tell us what you think" aria-label="Your feedback"></textarea><button id="fs" style="margin-top:10px">Send</button><p id="m2" class="mut" style="margin:8px 0 0"></p></details><details><summary>Add app to home screen</summary><div class="t2"><b>iPhone and iPad (Safari)</b><ol class="steps"><li>Open this page in <b style="display:inline">Safari</b>.</li><li>Tap <b style="display:inline">Share</b>, the square with an arrow pointing up.</li><li>Scroll down and tap <b style="display:inline">Add to Home Screen</b>, then <b style="display:inline">Add</b>.</li></ol><b>Android (Chrome)</b><ol class="steps"><li>Open this page in <b style="display:inline">Chrome</b>.</li><li>Tap the <b style="display:inline">⋮ menu</b> in the top corner.</li><li>Tap <b style="display:inline">Add to Home screen</b> (or <b style="display:inline">Install app</b>), then <b style="display:inline">Add</b>.</li></ol></div></details></div>';
 function bindFb() {
   const b = $('#fs'); if (!b) return;
   b.onclick = async () => {
@@ -537,7 +539,7 @@ async function admin() {
     '<h2>Number ranges</h2><div class="card">' + RF.map(([k, l]) => inp('r_' + k, l, CFG.r[k])).join('') + inp('penalty', 'Seconds added per wrong answer', CFG.penalty) + '</div>' +
     '<p class="mut">Changes apply to anyone who hasn’t started today’s quiz yet, so edit before the day starts if you can.</p><button id="save">Save settings</button><button class="ghost" id="rst" style="width:100%;margin-top:10px">Reset fields to defaults</button><p id="msg" class="warn" style="margin-top:10px"></p>' +
     '<h2>Remove a score</h2><div class="card"><input type="text" id="du" placeholder="Username"><input type="text" id="dd" placeholder="Date, e.g. ' + today + '" style="margin-top:8px"></div><button class="ghost" id="del" style="width:100%">Remove score</button>' +
-    '<h2>Feedback</h2><button class="ghost" id="lf" style="width:100%">Load feedback</button><div id="fb" style="margin-top:10px"></div>');
+    '<h2>Feedback</h2><button class="ghost" id="lf" style="width:100%">Load feedback</button><div id="fb" style="margin-top:10px"></div><h2>Challenge starts</h2><button class="ghost" id="lst" style="width:100%">Load start counts</button><div id="st" style="margin-top:10px"></div>');
   $('#back').onclick = home;
   const msg = (t, ok) => { $('#msg').textContent = t; $('#msg').className = ok ? 'good' : 'warn'; };
   $('#rst').onclick = () => { CF.forEach(([k]) => $('#c_' + k).value = DEF.counts[k]); RF.forEach(([k]) => $('#r_' + k).value = DEF.r[k]); $('#penalty').value = DEF.penalty; };
@@ -552,6 +554,13 @@ async function admin() {
   const rpc = (fn, o) => api('rpc/' + fn, { method: 'POST', body: JSON.stringify({ pw: $('#pw').value, ...o }) });
   $('#lf').onclick = async () => {
     try { const r = await rpc('get_feedback', {}); $('#fb').innerHTML = r.length ? r.map(x => '<div class="card"><b>' + esc(x.kind) + '</b> · ' + esc(x.username || 'anonymous') + ' · ' + esc(String(x.created_at).slice(0, 10)) + '<p style="margin:6px 0 0;font-weight:600">' + esc(x.message) + '</p></div>').join('') : '<p class="mut">No feedback yet.</p>'; } catch (e) { msg(e.message); }
+  };
+  $('#lst').onclick = async () => {
+    try {
+      const d = new Date(today + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 6);
+      const r = await rpc('get_start_counts', { d0: d.toISOString().slice(0, 10) });
+      $('#st').innerHTML = r.length ? '<div class="card"><table><tr><th>Day</th><th>Name</th><th class="n">Starts</th><th class="n">Score</th></tr>' + r.map(x => '<tr><td>' + esc(String(x.qdate).slice(5)) + '</td><td>' + esc(x.uname) + '</td><td class="n ' + (x.starts > 1 ? 'warn' : '') + '">' + x.starts + '</td><td class="n">' + (x.best_score == null ? 'not finished' : f1(+x.best_score)) + '</td></tr>').join('') + '</table><p class="mut" style="margin:8px 0 0">Last 7 days. A fair run is 1 start. Red means started more than once, which can also be a refresh or a dropped connection.</p></div>' : '<p class="mut">No starts recorded yet.</p>';
+    } catch (e) { msg(e.message); }
   };
   $('#del').onclick = async () => {
     try { await api('rpc/delete_score', { method: 'POST', body: JSON.stringify({ pw: $('#pw').value, uname: $('#du').value.trim(), d: $('#dd').value.trim() }) }); msg('Done. Any matching score was removed.', true); } catch (e) { msg(e.message); }
