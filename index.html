@@ -74,6 +74,9 @@ table.grid td{text-align:center;font-size:11px;padding:7px 0;color:#131F27;curso
 select{font:inherit;padding:10px;border:2px solid var(--ink);border-radius:12px;background:var(--card);color:var(--fg);width:100%;margin-bottom:10px}
 .stats{display:flex;gap:8px;margin:10px 0}.stats div{flex:1;border:2px solid var(--ink);border-radius:14px;padding:8px;text-align:center;font-size:12px;font-weight:800;letter-spacing:.6px}.stats b{display:block;font:900 26px 'Playfair Display',Georgia,serif}
 .bar{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:14px}.bar i{display:block;height:12px;border-radius:6px}.bar span{width:34px;color:var(--mut)}
+.qm{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-left:6px;border:2px solid var(--ink);border-radius:50%;font-size:12px;font-weight:800;cursor:pointer;vertical-align:middle;user-select:none}
+.tl{color:var(--g);font-weight:800;text-decoration:underline;cursor:pointer}
+.fa{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}.fa button{width:auto}
 </style>
 </head>
 <body>
@@ -93,8 +96,9 @@ const r0 = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const median = a => { const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : 0; };
 const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-let user = lsGet('mq_user', ''), SN = 0, taps = 0;
+let user = lsGet('mq_user', ''), SN = 0, taps = 0, MYDAYS = [], CTSEL = null;
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+const dAgo = k => { const d = new Date(today + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - k); return d.toISOString().slice(0, 10); };
 const isMe = n => n.toLowerCase() === user.toLowerCase();
 const CATN = { add: 'Addition', sub: 'Subtraction', mult: 'Times tables', mult2: '2-digit × 1-digit', div: 'Division', square: 'Squares' };
 
@@ -173,12 +177,19 @@ function shell(inner) {
   $('#logo').onclick = () => { if (++taps >= 5) { taps = 0; admin(); } else setTimeout(() => taps = 0, 2500); };
   bindFb();
 }
+
+/* Usernames are case-insensitive. The database remembers the first spelling used and hands it back. */
+async function claimName(v) {
+  const call = api('rpc/claim_name', { method: 'POST', body: JSON.stringify({ p_name: v }) }).then(r => (typeof r === 'string' && r) ? r : v).catch(() => v);
+  return Promise.race([call, new Promise(res => setTimeout(() => res(v), 4000))]);
+}
 function nameScreen(msg) {
   $('#app').innerHTML = '<div class="c" style="margin:20px 0 10px">' + logoSvg(120) + '<div class="brand" style="display:block;margin-top:8px"><b style="font-size:28px">HOW’D YOU FIGURE?</b><small>MATHS WITH MATES</small></div></div><p class="mut">A new set of mental math questions every day, the same for everyone. Pick a username to join the leaderboard and track your progress.</p><div class="card"><input id="nm" type="text" placeholder="Username (letters, numbers, _)" maxlength="20" autocomplete="off" value="' + esc(user) + '"><p class="warn" style="margin:8px 0 0">' + esc(msg || '') + '</p></div><button id="go">Let’s go</button>';
-  $('#go').onclick = () => {
+  $('#go').onclick = async () => {
     const v = $('#nm').value.trim();
     if (!/^[A-Za-z0-9_]{2,20}$/.test(v)) return nameScreen('Use 2 to 20 letters, numbers or underscores.');
-    user = v; lsSet('mq_user', v); home();
+    $('#go').disabled = true; $('#go').textContent = 'One moment…';
+    user = await claimName(v); lsSet('mq_user', user); home();
   };
 }
 function streak(dates) {
@@ -188,20 +199,25 @@ function streak(dates) {
 
 async function home() {
   shell('<p class="mut c">Loading…</p>');
-  let rows;
+  let tr, wk, md, cp;
   try {
     if ((SUPABASE_URL.startsWith('PASTE') || SUPABASE_KEY.startsWith('PASTE'))) throw new Error('Not set up yet: add your Supabase key to config.js.');
-    await loadCfg();
-    const d = new Date(today + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 30);
-    rows = await api('scores?select=username,quiz_date,score,total_seconds,misses,detail&quiz_date=gte.' + d.toISOString().slice(0, 10) + '&order=quiz_date.desc&limit=1000');
+    const post = (fn, o) => api('rpc/' + fn, { method: 'POST', body: JSON.stringify(o) }).catch(() => null);
+    [, tr, wk, md, cp] = await Promise.all([
+      loadCfg(),
+      api('scores?select=username,score,total_seconds,misses&quiz_date=eq.' + today + '&order=score.asc&limit=1000'),
+      post('home_week', { d0: dAgo(6) }),
+      post('home_me', { p_user: user, d0: dAgo(30) }),
+      post('home_compare', { p_user: user, d0: dAgo(30) })
+    ]);
   } catch (e) {
     shell('<div class="card"><b>Can’t reach the scoreboard.</b><p class="mut" style="margin:6px 0 0">' + esc(e.message) + '</p></div><button class="blue" id="pr">Practice anyway</button>');
     $('#pr').onclick = () => practice(); return;
   }
-  ROWS = rows; const by = {}; rows.forEach(r => (by[r.quiz_date] = by[r.quiz_date] || []).push(r));
-  Object.values(by).forEach(a => a.sort((x, y) => x.score - y.score));
-  const tr = by[today] || [], mine = tr.find(r => isMe(r.username));
-  SN = streak(rows.filter(r => isMe(r.username)).map(r => r.quiz_date));
+  const mine = tr.find(r => isMe(r.username));
+  MYDAYS = (md || []).map(r => ({ d: r.qdate, s: +r.sc, rank: +r.rk, n: +r.players, med: +r.med }));
+  const dts = MYDAYS.map(x => x.d); if (mine && !dts.includes(today)) dts.push(today);
+  SN = streak(dts);
   const nq = Object.values(CFG.counts).reduce((a, b) => a + b, 0);
 
   let h = '<div class="card hero pop">';
@@ -212,22 +228,17 @@ async function home() {
   h += '<h2>Today’s leaderboard</h2><div class="card">' + (tr.length ? '<table><tr><th>#</th><th>Name</th><th class="n">Score</th><th class="n">Wrong</th></tr>' +
     tr.map((r, i) => '<tr class="' + (isMe(r.username) ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + esc(r.username) + '</td><td class="n">' + f1(+r.score) + ' s</td><td class="n">' + r.misses + '</td></tr>').join('') + '</table>' : '<p class="mut" style="margin:0">No scores yet today. Be the first.</p>') + '</div>';
 
-  const wk = new Date(today + 'T12:00:00Z'); wk.setUTCDate(wk.getUTCDate() - 6); const wkS = wk.toISOString().slice(0, 10), u = {};
-  rows.filter(r => r.quiz_date >= wkS).forEach(r => { const k = r.username.toLowerCase(); (u[k] = u[k] || { n: r.username, s: [] }).s.push(+r.score); });
-  const wl = Object.values(u).filter(x => x.s.length >= 2).map(x => ({ n: x.n, a: avg(x.s), p: x.s.length })).sort((a, b) => a.a - b.a);
-  h += '<h2>Last 7 days</h2><div class="card">' + (wl.length ? '<table><tr><th>#</th><th>Name</th><th class="n">Average</th><th class="n">Days</th></tr>' +
+  const wl = (wk || []).map(x => ({ n: x.uname, a: +x.avg_score, p: +x.days }));
+  h += '<h2>Last 7 days</h2><div class="card">' + (wk === null ? '<p class="mut" style="margin:0">Not available yet. It appears once the latest database update has been installed.</p>' : wl.length ? '<table><tr><th>#</th><th>Name</th><th class="n">Average</th><th class="n">Days</th></tr>' +
     wl.map((r, i) => '<tr class="' + (isMe(r.n) ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + esc(r.n) + '</td><td class="n">' + f1(r.a) + ' s</td><td class="n">' + r.p + '</td></tr>').join('') + '</table>' : '<p class="mut" style="margin:0">Shows players with at least 2 days this week.</p>') + '</div>';
 
-  const myDays = Object.keys(by).sort().map(d => { const a = by[d], m = a.find(r => isMe(r.username)); return m ? { d, s: +m.score, rank: a.indexOf(m) + 1, n: a.length, med: median(a.map(r => +r.score)), w: m.misses } : null; }).filter(Boolean);
   h += '<h2>My progress</h2>';
-  if (!myDays.length) h += '<div class="card"><p class="mut" style="margin:0">Play a daily quiz to start tracking your progress against the field.</p></div>';
+  if (md === null) h += '<div class="card"><p class="mut" style="margin:0">Progress isn’t available yet. It appears once the latest database update has been installed.</p></div>';
+  else if (!MYDAYS.length) h += '<div class="card"><p class="mut" style="margin:0">Play a daily quiz to start tracking your progress against the field.</p></div>';
   else {
-    if (myDays.length > 1) h += '<div class="card">' + lineChart([{ v: myDays.map(x => x.med), c: 'var(--mut)' }, { v: myDays.map(x => x.s), c: 'var(--g)' }], myDays.map(x => x.d.slice(5)), 'Your score versus the median player', 'sec') + '<p class="mut" style="margin:4px 0 0"><span style="color:var(--g)">Red</span> is you, grey is the median player. Lower is better.</p></div>';
-    h += '<h2>Day by day</h2>';
-    h += '<div class="card"><table><tr><th>Day</th><th class="n">You</th><th class="n">Median</th><th class="n">Rank</th></tr>' + myDays.slice().reverse().slice(0, 14).map(x => '<tr><td>' + x.d.slice(5) + '</td><td class="n">' + f1(x.s) + ' s</td><td class="n">' + f1(x.med) + ' s</td><td class="n">' + x.rank + '/' + x.n + '</td></tr>').join('') + '</table></div>';
-    const agg = rs => { const o = {}; rs.forEach(r => (r.detail || []).forEach(q => { const c = o[q.c] = o[q.c] || { t: 0, n: 0 }; c.t += q.t; c.n++; })); return o; };
-    const me = agg(rows.filter(r => isMe(r.username))), all = agg(rows);
-    const cmp = Object.keys(CATN).filter(k => me[k]).map(k => { const a = me[k].t / me[k].n, b = all[k].t / all[k].n; return { k, a, b, d: a - b }; }).sort((x, y) => y.d - x.d);
+    if (MYDAYS.length > 1) h += '<div class="card">' + lineChart([{ v: MYDAYS.map(x => x.med), c: 'var(--mut)' }, { v: MYDAYS.map(x => x.s), c: 'var(--g)' }], MYDAYS.map(x => x.d.slice(5)), 'Your score versus the median player', 'sec') + '<p class="mut" style="margin:4px 0 0"><span style="color:var(--g)">Red</span> is you, grey is the median player. Lower is better.</p></div>';
+    h += '<div class="card"><details><summary>Day by day</summary><div><table><tr><th>Day</th><th class="n">You</th><th class="n">Median</th><th class="n">Rank</th></tr>' + MYDAYS.slice().reverse().slice(0, 14).map(x => '<tr><td>' + x.d.slice(5) + '</td><td class="n">' + f1(x.s) + ' s</td><td class="n">' + f1(x.med) + ' s</td><td class="n">' + x.rank + '/' + x.n + '</td></tr>').join('') + '</table></div></details></div>';
+    const cmp = (cp || []).filter(r => +r.my_n > 0 && CATN[r.cat]).map(r => { const a = +r.my_avg, b = +r.all_avg; return { k: r.cat, a, b, d: a - b }; }).sort((x, y) => y.d - x.d);
     window._worst = cmp[0] && cmp[0].d > 0.05 ? cmp[0].k : null;
     h += '<h2>How you compare to the average</h2><div class="card"><table><tr><th>Type</th><th class="n">You</th><th class="n">Average</th><th class="n">Difference</th></tr>' + cmp.map(r => '<tr><td>' + CATN[r.k] + '</td><td class="n">' + f1(r.a) + ' s</td><td class="n">' + f1(r.b) + ' s</td><td class="n ' + (r.d > 0.05 ? 'warn' : r.d < -0.05 ? 'good' : '') + '">' + (r.d > 0.05 ? '+' : r.d < -0.05 ? '−' : '') + f1(Math.abs(r.d)) + ' s</td></tr>').join('') + '</table><p class="mut" style="margin:8px 0 0">Average seconds per question over the last 30 days, compared with all players. <span class="warn">+ red</span> is slower than average and <span class="good">− green</span> is faster.</p>' + (window._worst ? '<button class="ghost sm" id="tp" style="margin-top:10px">Tips for ' + CATN[window._worst] + '</button>' : '') + '</div>';
   }
@@ -251,9 +262,99 @@ async function home() {
   };
 }
 
+/* ---- history sync: practice summaries + table tests live in the database, cached in localStorage ---- */
+/* Local keys: mq_pr_<user> (old full sessions, read once for migration), mq_ps_<user> (practice day summaries),
+   mq_pq_<user> (unsent saves), mq_pm_<user> (migration done flag), mq_tt_/mq_dt_<user> (table runs, unchanged). */
+const LK = () => user.toLowerCase();
+const pk = () => 'mq_pr_' + LK(), psk = () => 'mq_ps_' + LK(), pqk = () => 'mq_pq_' + LK();
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const SYNC = {};
+function mergeDay(rows, d, cats) {
+  let r = rows.find(x => x.d === d);
+  if (!r) { r = { d, c: {} }; rows.push(r); rows.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0); }
+  Object.entries(cats).forEach(([k, [n, a]]) => { const o = r.c[k]; if (o) { const m = o[0] + n; r.c[k] = [m, +((o[0] * o[1] + n * a) / m).toFixed(2)]; } else r.c[k] = [n, a]; });
+  return rows;
+}
+function practiceRows() {
+  const rows = JSON.parse(JSON.stringify(lsGet(psk(), [])));
+  lsGet(pqk(), []).filter(it => it.k === 'practice').forEach(it => mergeDay(rows, it.d, it.c));
+  return rows;
+}
+const queueItem = it => { const k = pqk(), q = lsGet(k, []); q.push({ id: uid(), ...it }); lsSet(k, q); };
+let FL = null;
+function flushPending() { return FL || (FL = doFlush().catch(() => {}).then(() => { FL = null; })); }
+async function doFlush() {
+  const qk = pqk(), sk = psk(), u = user;
+  for (const it of lsGet(qk, [])) {
+    try {
+      if (it.k === 'practice') {
+        await api('rpc/save_practice_day', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ p_user: u, p_day: it.d, p_cats: it.c }) });
+        const pc = lsGet(sk, []); mergeDay(pc, it.d, it.c); lsSet(sk, pc);
+      } else {
+        await api('table_runs', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ username: u, kind: it.k, day: it.d, data: { f: it.f } }) });
+      }
+      lsSet(qk, lsGet(qk, []).filter(x => x.id !== it.id));
+    } catch (e) {
+      if ([400, 409, 413, 422].includes(e.status)) lsSet(qk, lsGet(qk, []).filter(x => x.id !== it.id)); // the database refused it for good
+      else break; // offline, or the SQL setup isn't installed yet: keep it and try again later
+    }
+  }
+}
+async function syncPractice() {
+  const lk = LK(), cache = lsGet(psk(), []), last = cache.length ? cache[cache.length - 1].d : null;
+  const rows = await api('practice_days?select=day,cats&ukey=eq.' + lk + (last ? '&day=gte.' + last : '') + '&order=day.asc&limit=1000');
+  rows.forEach(r => { const i = cache.findIndex(x => x.d === r.day), o = { d: r.day, c: r.cats }; if (i >= 0) cache[i] = o; else cache.push(o); });
+  cache.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0); lsSet(psk(), cache);
+  const mk = 'mq_pm_' + lk; // one-time upload of old browser-only sessions, as daily summaries
+  if (!lsGet(mk, false)) {
+    const have = new Set(cache.map(x => x.d)), byDay = {};
+    lsGet(pk(), []).forEach(s => { if (have.has(s.d)) return; const g = byDay[s.d] = byDay[s.d] || {}; s.s.forEach(([c, t]) => (g[c] = g[c] || []).push(t)); });
+    const q = lsGet(pqk(), []);
+    Object.entries(byDay).forEach(([d, g]) => { const cats = {}; Object.entries(g).forEach(([c, a]) => cats[c] = [a.length, +avg(a).toFixed(2)]); q.push({ id: uid(), k: 'practice', d, c: cats }); });
+    lsSet(pqk(), q); lsSet(mk, true);
+  }
+}
+async function syncTables(kd) {
+  const K = KIND[kd], lk = LK(), key = K.key + lk, local = lsGet(key, []);
+  const rows = await api('table_runs?select=day,data&ukey=eq.' + lk + '&kind=eq.' + kd + '&order=day.desc,id.desc&limit=30');
+  if (!rows.length) { // nothing in the database yet: upload what this browser has (once), then the database wins
+    if (local.length) {
+      await api('table_runs', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(local.map(r => ({ username: user, kind: kd, day: r.d, data: { f: r.f } }))) });
+      lsSet(pqk(), lsGet(pqk(), []).filter(x => x.k !== kd));
+    }
+    return;
+  }
+  const runs = rows.reverse().map(r => ({ d: r.day, f: (r.data && r.data.f) || {} }));
+  lsGet(pqk(), []).filter(x => x.k === kd).forEach(x => runs.push({ d: x.d, f: x.f })); // runs not uploaded yet
+  lsSet(key, runs.slice(-30));
+}
+function ensureSync() {
+  const lk = LK();
+  if (!SYNC[lk]) SYNC[lk] = (async () => {
+    let ok = true;
+    for (const f of [syncPractice, () => syncTables('mul'), () => syncTables('div'), flushPending]) { try { await f(); } catch (e) { ok = false; } }
+    if (!ok) delete SYNC[lk];
+    return ok;
+  })();
+  return SYNC[lk];
+}
+function pstats(rows) {
+  const c30 = dAgo(30), o = {};
+  rows.forEach(r => Object.entries(r.c).forEach(([k, [n, a]]) => {
+    const s = o[k] = o[k] || { c: k, n: 0, t: 0, n30: 0, t30: 0, days: [] };
+    s.n += n; s.t += n * a; s.days.push([r.d, n, a]);
+    if (r.d >= c30) { s.n30 += n; s.t30 += n * a; }
+  }));
+  Object.values(o).forEach(s => { s.a = s.t / s.n; s.a30 = s.n30 ? s.t30 / s.n30 : null; });
+  return o;
+}
+function savePractice(log) {
+  const g = {}; log.forEach(e => (g[e.c] = g[e.c] || []).push(e.t));
+  const cats = {}; Object.entries(g).forEach(([c, a]) => cats[c] = [a.length, +avg(a).toFixed(2)]);
+  queueItem({ k: 'practice', d: today, c: cats }); flushPending();
+}
+
 /* ---- practice (Zetamac-style) ---- */
-const pk = () => 'mq_pr_' + user.toLowerCase();
-const catStats = h => { const o = {}; h.forEach(s => s.s.forEach(([c, t]) => (o[c] = o[c] || []).push(t))); return o; };
 function pgen(op, P) {
   const M = P.addMax, A = P.mulA, B = P.mulB;
   if (op === '+') { const a = r0(2, M), b = r0(2, M); return { t: a + ' + ' + b, a: a + b, c: (a % 10 + b % 10 >= 10) ? 'Addition with carry' : 'Addition, no carry' }; }
@@ -274,27 +375,44 @@ function tipFor(c) {
   return 'Drill the ×' + n + ' row until it’s recall. Anchor on a fact you know: 7 × 8 is 7 × 7 = 49 plus 7.';
 }
 
-function practice(banner) {
+async function practice(banner) {
+  if (!SYNC[LK()]) shell('<p class="mut c">Loading your history…</p>');
+  const synced = await ensureSync();
   const P = lsGet('mq_prset', { ops: ['+', '-', '×', '÷'], addMax: 100, mulA: 12, mulB: 12, secs: 120, weak: false });
-  const h = lsGet(pk(), []), cs = catStats(h);
-  const rows = Object.keys(cs).map(c => { const a = cs[c], n = a.length; let g = null; if (n >= 6) { const k = n >> 1, e = avg(a.slice(0, k)), l = avg(a.slice(-k)); g = { e, l, p: (e - l) / e }; } return { c, n, m: avg(a), g }; });
-  const slow = rows.filter(r => r.n >= 3).sort((a, b) => b.m - a.m).slice(0, 5);
-  const imp = rows.filter(r => r.g && r.g.p > 0.05).sort((a, b) => b.g.p - a.g.p).slice(0, 3);
+  const R = practiceRows(), st = pstats(R), list = Object.values(st);
+  const cur = s => s.n30 >= 3 ? s.a30 : s.a;
   const opn = { '+': 'Addition', '-': 'Subtraction', '×': 'Multiplication', '÷': 'Division' };
   let x = '<button class="ghost sm" id="back">← Back</button><h2 style="margin-top:12px">Practice</h2><button id="go">Start practice<small>Timed round · ' + (P.secs % 60 ? P.secs + ' seconds' : P.secs / 60 + ' min') + '</small></button><button class="blue" id="tt" style="margin-top:10px">Multiplication table test<small>' + ttMeta('mul') + '</small></button><button class="blue" id="dt" style="margin-top:10px">Division table test<small>' + ttMeta('div') + '</small></button><button class="ghost" id="wk" style="margin-top:10px;width:100%">Weak facts drill<small>' + wkMeta() + '</small></button><button class="ghost" id="tl" style="margin-top:10px;width:100%">Tips and tricks library</button>';
   if (banner && banner.msg) x += '<div class="card" style="margin-top:12px">' + esc(banner.msg) + '</div>'; else if (banner) x += '<div class="card pop" style="margin-top:12px"><b>Last session: ' + banner.n + ' problems, ' + f1(banner.a) + ' s average</b><p class="mut" style="margin:6px 0 0">Slowest: ' + banner.slow.map(s => esc(s.x) + ' (' + f1(s.t) + ' s)').join(', ') + '</p></div>';
-  x += '<div class="card" style="margin-top:12px">' + Object.keys(opn).map(o => '<label class="row2"><span>' + opn[o] + '</span><input type="checkbox" class="op" value="' + o + '"' + (P.ops.includes(o) ? ' checked' : '') + '></label>').join('') +
+  x += '<div class="card" style="margin-top:12px"><details id="pset"' + (lsGet('mq_setopen', false) ? ' open' : '') + '><summary>Settings</summary><div>' + Object.keys(opn).map(o => '<label class="row2"><span>' + opn[o] + '</span><input type="checkbox" class="op" value="' + o + '"' + (P.ops.includes(o) ? ' checked' : '') + '></label>').join('') +
     [['addMax', 'Add/subtract up to'], ['mulA', 'Times tables up to'], ['mulB', 'Multiplied by up to'], ['secs', 'Seconds']].map(([k, l]) => '<label class="row2"><span>' + l + '</span><input type="number" id="p_' + k + '" value="' + P[k] + '"></label>').join('') +
-    '<label class="row2"><span>Focus on my slow spots</span><input type="checkbox" id="p_weak"' + (P.weak ? ' checked' : '') + '></label></div>';
+    '<div class="row2"><span>Focus on my slow spots<span class="qm" id="wq" role="button" tabindex="0" aria-label="What is the difference between slow spots and the weak facts drill?">?</span></span><input type="checkbox" id="p_weak" aria-label="Focus on my slow spots"' + (P.weak ? ' checked' : '') + '></div>' +
+    '<p class="mut" id="wh" hidden style="margin:4px 0 0">Slow spots favours whole categories (like ×7 facts) in a timed round; the Weak facts drill asks up to 20 specific facts (like 7 × 8) from your table tests, twice each.</p></div></details></div>';
   x += '<h2>Table records</h2><div class="card" id="rec"><p class="mut" style="margin:0">Loading…</p></div>';
-  if (slow.length) {
-    x += '<h2>Where you’re slowest</h2><div class="card"><table><tr><th>Type</th><th class="n">Avg</th><th class="n">Count</th></tr>' + slow.map(r => '<tr><td>' + esc(r.c) + '</td><td class="n warn">' + f1(r.m) + ' s</td><td class="n">' + r.n + '</td></tr>').join('') + '</table></div>' +
-      slow.slice(0, 3).map(r => '<div class="tip"><b>' + esc(r.c) + '</b>' + esc(tipFor(r.c)) + '<details class="more"><summary>More tips: ' + TOPIC[topicOf(r.c)] + '</summary>' + tipsHtml(topicOf(r.c)) + '</details></div>').join('');
-    x += '<h2>Greatest improvement</h2><div class="card">' + (imp.length ? '<table><tr><th>Type</th><th class="n">Before</th><th class="n">Now</th></tr>' + imp.map(r => '<tr><td>' + esc(r.c) + '</td><td class="n">' + f1(r.g.e) + ' s</td><td class="n good">' + f1(r.g.l) + ' s (−' + Math.round(r.g.p * 100) + '%)</td></tr>').join('') + '</table>' : '<p class="mut" style="margin:0">Keep practicing. Improvements show up once a category has 6 or more answers.</p>') + '</div>';
-    if (h.length > 1) { const lab = h.map(s => s.d.slice(5));
-      x += '<h2>Speed over time</h2><div class="card">' + lineChart([{ v: h.map(s => avg(s.s.map(e => e[1]))), c: 'var(--g)' }], lab, 'Average seconds per problem by session', 'sec') + '<p class="mut" style="margin:4px 0 0">Average seconds per problem, one point per session. Lower is better.</p></div>' +
-        '<h2>Problems solved</h2><div class="card">' + lineChart([{ v: h.map(s => s.s.length), c: 'var(--b)' }], lab, 'Problems solved per session', 'count', true) + '<p class="mut" style="margin:4px 0 0">Compare sessions of the same length. Higher is better.</p></div>'; }
-    x += '<h2>Recent sessions</h2><div class="card"><table><tr><th>Date</th><th class="n">Solved</th><th class="n">Avg</th></tr>' + h.slice(-6).reverse().map(s => '<tr><td>' + esc(s.d.slice(5)) + '</td><td class="n">' + s.s.length + '</td><td class="n">' + f1(avg(s.s.map(e => e[1]))) + ' s</td></tr>').join('') + '</table><p class="mut" style="margin:8px 0 0">Practice history is saved in this browser only.</p></div>';
+  if (R.length) {
+    const sum = k => list.reduce((a, s) => a + s[k], 0), totN = sum('n'), totT = sum('t'), n30 = sum('n30'), t30 = sum('t30');
+    const dayAvg = r => { let n = 0, t = 0; Object.values(r.c).forEach(([q, a]) => { n += q; t += q * a; }); return [n, n ? t / n : 0]; };
+    x += '<h2>Practice totals</h2><div class="stats"><div><b>' + totN.toLocaleString('en-GB') + '</b>Questions</div><div><b>' + f1(totT / totN) + ' s</b>Lifetime avg</div><div><b>' + (n30 ? f1(t30 / n30) + ' s' : '–') + '</b>Last 30 days</div></div>' +
+      '<div class="card"><details><summary>Totals by category</summary><div><table><tr><th>Type</th><th class="n">Questions</th><th class="n">Lifetime</th><th class="n">30 days</th></tr>' + list.slice().sort((a, b) => b.n - a.n).map(s => '<tr><td>' + esc(s.c) + '</td><td class="n">' + s.n + '</td><td class="n">' + f1(s.a) + ' s</td><td class="n">' + (s.a30 == null ? '–' : f1(s.a30) + ' s') + '</td></tr>').join('') + '</table></div></details></div>';
+    const slow = list.filter(s => s.n >= 3).sort((a, b) => cur(b) - cur(a)).slice(0, 5);
+    if (slow.length) {
+      x += '<h2>Where you’re slowest</h2><div class="card"><table><tr><th>Type</th><th class="n">30 days</th><th class="n">Lifetime</th><th class="n">Tips</th></tr>' + slow.map(s => '<tr><td>' + esc(s.c) + '</td><td class="n warn">' + (s.a30 == null ? '–' : f1(s.a30) + ' s') + '</td><td class="n">' + f1(s.a) + ' s</td><td class="n"><a href="#" class="tl" data-c="' + esc(s.c) + '">Tips</a></td></tr>').join('') + '</table><p class="mut" style="margin:8px 0 0">Ranked by your last 30 days when you have at least 3 answers there, otherwise by lifetime.</p></div>' +
+        slow.slice(0, 3).map(r => '<div class="tip"><b>' + esc(r.c) + '</b>' + esc(tipFor(r.c)) + '<details class="more"><summary>More tips: ' + TOPIC[topicOf(r.c)] + '</summary>' + tipsHtml(topicOf(r.c)) + '</details></div>').join('');
+    }
+    const imp = list.filter(s => s.n >= 6 && s.days.length > 1).map(s => { const k = s.days.length >> 1, w = a => a.reduce((p, z) => p + z[1] * z[2], 0) / a.reduce((p, z) => p + z[1], 0), e = w(s.days.slice(0, k)), l = w(s.days.slice(-k)); return { c: s.c, e, l, p: (e - l) / e }; }).filter(r => r.p > 0.05).sort((a, b) => b.p - a.p).slice(0, 3);
+    x += '<h2>Greatest improvement</h2><div class="card">' + (imp.length ? '<table><tr><th>Type</th><th class="n">Before</th><th class="n">Now</th></tr>' + imp.map(r => '<tr><td>' + esc(r.c) + '</td><td class="n">' + f1(r.e) + ' s</td><td class="n good">' + f1(r.l) + ' s (−' + Math.round(r.p * 100) + '%)</td></tr>').join('') + '</table>' : '<p class="mut" style="margin:0">Keep practicing. Improvements show up once a category has 6 or more answers over at least 2 days.</p>') + '</div>';
+    if (R.length > 1) {
+      const RC = R.slice(-60), lab = RC.map(r => r.d.slice(5));
+      x += '<h2>Speed over time</h2><div class="card">' + lineChart([{ v: RC.map(r => dayAvg(r)[1]), c: 'var(--g)' }], lab, 'Average seconds per problem by practice day', 'sec') + '<p class="mut" style="margin:4px 0 0">Average seconds per problem, one point per practice day (last 60). Lower is better.</p></div>' +
+        '<h2>Problems solved</h2><div class="card">' + lineChart([{ v: RC.map(r => dayAvg(r)[0]), c: 'var(--b)' }], lab, 'Problems solved per practice day', 'count', true) + '<p class="mut" style="margin:4px 0 0">Compare days of the same length. Higher is better.</p></div>';
+    }
+    const cc = list.filter(s => s.days.length > 1).sort((a, b) => b.n - a.n);
+    if (cc.length) {
+      if (!cc.find(s => s.c === CTSEL)) CTSEL = cc[0].c;
+      x += '<h2>Trend by category</h2><div class="card"><select id="cts" aria-label="Category">' + cc.map(s => '<option value="' + esc(s.c) + '"' + (s.c === CTSEL ? ' selected' : '') + '>' + esc(s.c) + '</option>').join('') + '</select><div id="ctc"></div></div>';
+    }
+    x += '<h2>Recent practice days</h2><div class="card"><table><tr><th>Date</th><th class="n">Solved</th><th class="n">Avg</th></tr>' + R.slice(-6).reverse().map(r => { const [n, a] = dayAvg(r); return '<tr><td>' + esc(r.d.slice(5)) + '</td><td class="n">' + n + '</td><td class="n">' + f1(a) + ' s</td></tr>'; }).join('') + '</table><p class="mut" style="margin:8px 0 0">' + (synced ? 'Saved to your name, so your practice history follows you to any device.' : 'Couldn’t reach the history database, so this shows what is saved on this device. New rounds upload automatically once you’re back online.') + '</p></div>';
+    var catChart = c => { const s = st[c], d = s.days.slice(-60); return lineChart([{ v: d.map(z => z[2]), c: 'var(--g)' }], d.map(z => z[0].slice(5)), 'Average seconds per problem, ' + c, 'sec') + '<p class="mut" style="margin:4px 0 0">Average seconds per problem for ' + esc(c) + ' on each day you practiced it. Lower is better.</p>'; };
   }
   shell(x);
   loadRecords();
@@ -303,12 +421,17 @@ function practice(banner) {
   $('#dt').onclick = () => tables('div');
   $('#wk').onclick = weakDrill;
   $('#tl').onclick = () => tips();
+  document.querySelectorAll('.tl').forEach(a => a.onclick = e => { e.preventDefault(); tips(topicOf(a.dataset.c)); });
+  if ($('#cts')) { $('#ctc').innerHTML = catChart(CTSEL); $('#cts').onchange = e => { CTSEL = e.target.value; $('#ctc').innerHTML = catChart(CTSEL); }; }
+  $('#pset').ontoggle = e => lsSet('mq_setopen', e.target.open);
+  const wh = () => { $('#wh').hidden = !$('#wh').hidden; };
+  $('#wq').onclick = wh; $('#wq').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); wh(); } };
   $('#go').onclick = () => {
     const ops = [...document.querySelectorAll('.op:checked')].map(e => e.value), n = (k, lo) => Math.max(lo, parseInt($('#p_' + k).value) || lo);
     if (!ops.length) return;
     const Q = { ops, addMax: n('addMax', 10), mulA: n('mulA', 2), mulB: n('mulB', 2), secs: n('secs', 20), weak: $('#p_weak').checked };
     lsSet('mq_prset', Q);
-    const av = c => cs[c] ? avg(cs[c]) : 5;
+    const av = c => { const s = st[c]; return s ? cur(s) : 5; };
     const next = () => {
       const c = []; for (let i = 0; i < (Q.weak ? 8 : 1); i++) c.push(pgen(ops[r0(0, ops.length - 1)], Q));
       if (!Q.weak) return c[0];
@@ -317,7 +440,7 @@ function practice(banner) {
     };
     run(next, { secs: Q.secs }, log => {
       if (!log) return practice();
-      const hist = lsGet(pk(), []); hist.push({ d: today, s: log.map(e => [e.c, e.t]) }); lsSet(pk(), hist.slice(-80));
+      savePractice(log);
       practice({ n: log.length, a: avg(log.map(e => e.t)), slow: log.slice().sort((a, b) => b.t - a.t).slice(0, 3) });
     });
   };
@@ -363,13 +486,16 @@ function tablesTest(kd) {
       const f = {};
       log.forEach(e => { const [a, b] = K.parse(e.x); f[a + 'x' + b] = { t: Math.max(.2, +(e.t - (base[String(K.ans(a, b)).length] || .8)).toFixed(2)), m: e.m }; });
       const key = K.key + user.toLowerCase(), runs = lsGet(key, []); runs.push({ d: today, f }); lsSet(key, runs.slice(-30));
+      queueItem({ k: kd, d: today, f }); flushPending();
       if (log.length === q.length) { const tot = log.reduce((a, e) => a + e.t, 0), ms = log.reduce((a, e) => a + e.m, 0); api('table_records', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ username: user, kind: kd, total_seconds: +tot.toFixed(2), misses: ms, score: +(tot + ms * CFG.penalty).toFixed(2) }) }).catch(() => {}); }
       tables(kd);
     });
   });
 }
 
-function tables(kd, sel) {
+async function tables(kd, sel) {
+  if (!SYNC[LK()]) shell('<p class="mut c">Loading your history…</p>');
+  await ensureSync();
   const K = KIND[kd], runs = lsGet(K.key + user.toLowerCase(), []);
   let x = '<button class="ghost sm" id="back">← Practice</button><h2 style="margin-top:12px">' + K.name + '</h2><p class="mut">' + K.intro + '</p><button id="go">Start test<small>' + ttMeta(kd) + '</small></button>';
   if (runs.length) {
@@ -432,13 +558,17 @@ function ttMeta(kd) {
 function wkMeta() { const n = weakPick().length * 2; return n ? n + ' questions · about ' + Math.max(1, Math.round(n * 3.5 / 60)) + ' min' : 'Take a table test first'; }
 
 /* ---- review answers, install help, table records ---- */
-let ROWS = [];
 const ansOf = t => { const m = t.match(/^(\d+) ([+−×÷]) (\d+)$/); if (m) { const a = +m[1], b = +m[3]; return m[2] === '+' ? a + b : m[2] === '−' ? a - b : m[2] === '×' ? a * b : a / b; } const q = t.match(/^(\d+)²$/); return q ? q[1] * q[1] : ''; };
-function review(date) {
-  const dates = [...new Set(ROWS.filter(r => isMe(r.username)).map(r => r.quiz_date))].sort().reverse();
+async function review(date) {
+  const dates = MYDAYS.map(x => x.d).slice().reverse();
   if (!dates.length) return home();
   if (!dates.includes(date)) date = dates[0];
-  const day = ROWS.filter(r => r.quiz_date === date).sort((a, b) => a.score - b.score), me = day.find(r => isMe(r.username)), d = me.detail || [], regen = makeQuiz(date);
+  shell('<p class="mut c">Loading…</p>');
+  let day;
+  try { day = await api('scores?select=username,score,misses,total_seconds,detail&quiz_date=eq.' + date + '&order=score.asc&limit=1000'); }
+  catch (e) { shell('<div class="card"><b>Couldn’t load that day.</b><p class="mut" style="margin:6px 0 0">' + esc(e.message) + '</p></div><button id="b">Back</button>'); $('#b').onclick = home; return; }
+  const me = day.find(r => isMe(r.username)); if (!me) return home();
+  const d = me.detail || [], regen = makeQuiz(date);
   const rows = d.map((e, i) => {
     const q = e.x || (regen[i] && regen[i].c === e.c ? regen[i].t : null);
     const xs = day.map(r => r.detail && r.detail[i]).filter(z => z && z.c === e.c && (!z.x || !e.x || z.x === e.x)).map(z => z.t), a = xs.length ? avg(xs) : null;
@@ -552,8 +682,16 @@ async function admin() {
     try { await api('rpc/set_settings', { method: 'POST', body: JSON.stringify({ pw: $('#pw').value, cfg }) }); msg('Saved. Total questions: ' + tot + '.', true); } catch (e) { msg(e.message); }
   };
   const rpc = (fn, o) => api('rpc/' + fn, { method: 'POST', body: JSON.stringify({ pw: $('#pw').value, ...o }) });
+  const delBtn = '<button class="ghost sm" data-act="ask">Delete</button>';
   $('#lf').onclick = async () => {
-    try { const r = await rpc('get_feedback', {}); $('#fb').innerHTML = r.length ? r.map(x => '<div class="card"><b>' + esc(x.kind) + '</b> · ' + esc(x.username || 'anonymous') + ' · ' + esc(String(x.created_at).slice(0, 10)) + '<p style="margin:6px 0 0;font-weight:600">' + esc(x.message) + '</p></div>').join('') : '<p class="mut">No feedback yet.</p>'; } catch (e) { msg(e.message); }
+    try { const r = await rpc('get_feedback', {}); $('#fb').innerHTML = r.length ? r.map(x => '<div class="card" data-id="' + x.id + '"><b>' + esc(x.kind) + '</b> · ' + esc(x.username || 'anonymous') + ' · ' + esc(String(x.created_at).slice(0, 10)) + '<p style="margin:6px 0 0;font-weight:600">' + esc(x.message) + '</p><div class="fa">' + delBtn + '</div></div>').join('') : '<p class="mut">No feedback yet.</p>'; } catch (e) { msg(e.message); }
+  };
+  $('#fb').onclick = async e => {
+    const b = e.target.closest('button[data-act]'); if (!b) return;
+    const card = b.closest('.card'), box = card.querySelector('.fa'), act = b.dataset.act;
+    if (act === 'ask') box.innerHTML = '<span class="warn">Delete this feedback for good?</span><button class="sm" data-act="yes">Yes, delete</button><button class="ghost sm" data-act="no">Cancel</button>';
+    else if (act === 'no') box.innerHTML = delBtn;
+    else if (act === 'yes') { try { await rpc('delete_feedback', { fid: +card.dataset.id }); card.remove(); msg('Feedback deleted.', true); } catch (err) { msg(err.message); } }
   };
   $('#lst').onclick = async () => {
     try {
@@ -567,7 +705,11 @@ async function admin() {
   };
 }
 
-if (location.hash === '#admin' && user) admin(); else user ? home() : nameScreen();
+(async () => {
+  $('#app').innerHTML = '<p class="mut c" style="margin-top:80px">Loading…</p>';
+  if (user) { const n = await claimName(user); if (n !== user) { user = n; lsSet('mq_user', n); } }
+  if (location.hash === '#admin' && user) admin(); else user ? home() : nameScreen();
+})();
 </script>
 </body>
 </html>
