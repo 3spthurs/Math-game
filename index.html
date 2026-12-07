@@ -60,6 +60,7 @@ button small{display:block;font-size:11px;letter-spacing:.8px;opacity:.75;margin
 .fb summary{color:var(--mut);font-weight:800;font-size:13px;letter-spacing:.8px;text-transform:uppercase}
 .card summary{font:900 18px 'Playfair Display',Georgia,serif;padding:2px 0}
 .card details>div:first-of-type,.card>div.t2:first-of-type{margin-top:10px}
+.card details+details{margin-top:12px;padding-top:12px;border-top:2px solid var(--line)}
 .t2{margin:14px 0 0}.t2 b{display:block}.rule{display:block;color:var(--mut);font-weight:600;font-size:14px}
 .ex{background:var(--soft);border-left:4px solid var(--g);border-radius:10px;padding:8px 14px;margin:8px 0 0;font-variant-numeric:tabular-nums;line-height:1.75}
 .ex div{font-weight:700}.ex div:first-child{font-weight:800}.ex .m{color:var(--mut);font-size:13px;font-weight:600;padding-left:14px}.ex .r{color:var(--g);font-weight:800}
@@ -77,6 +78,15 @@ select{font:inherit;padding:10px;border:2px solid var(--ink);border-radius:12px;
 .qm{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-left:6px;border:2px solid var(--ink);border-radius:50%;font-size:12px;font-weight:800;cursor:pointer;vertical-align:middle;user-select:none}
 .tl{color:var(--g);font-weight:800;text-decoration:underline;cursor:pointer}
 .fa{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}.fa button{width:auto}
+tr[hidden]{display:none}
+tr.grp td{cursor:pointer;font-weight:800}tr.grp:focus-visible{outline:3px solid var(--b)}
+tr.sub td{font-size:13px;color:var(--mut);background:var(--soft)}tr.sub td:first-child{padding-left:30px}
+.cv{display:inline-block;width:16px;font-size:11px;transition:transform .15s}tr.grp[aria-expanded=true] .cv{transform:rotate(90deg)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.chip{display:inline-flex;align-items:center;border:2px solid var(--ink);border-radius:16px;padding:3px 10px;font-size:12px;font-weight:800;cursor:pointer;user-select:none}.chip .dot{margin-right:6px}.chip.off{opacity:.4;text-decoration:line-through}
+.rcs{display:flex;gap:8px;margin:0 0 10px}.rc{flex:1;min-width:0;border:2px solid var(--ink);border-radius:14px;padding:8px 4px;text-align:center;cursor:pointer;background:var(--card)}
+.rc span{display:block;font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;opacity:.8}.rc b{display:block;font:900 22px 'Playfair Display',Georgia,serif;line-height:1.25}.rc small{display:block;font-size:11px;font-weight:700;opacity:.8}
+.rc.on{background:var(--ink);color:var(--bg)}
 </style>
 </head>
 <body>
@@ -88,7 +98,6 @@ const SUPABASE_URL = (window.HDYF && window.HDYF.url) || 'https://laxttgxwcfzbqi
 const SUPABASE_KEY = (window.HDYF && window.HDYF.key) || 'PASTE_PUBLIC_KEY_HERE';
 const BASE = SUPABASE_URL.replace(/\/rest\/v1\/?$/, '').replace(/\/+$/, '');
 /* ====================================================================== */
-
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const f1 = x => x.toFixed(1), avg = a => a.reduce((x, y) => x + y, 0) / a.length;
@@ -96,12 +105,11 @@ const r0 = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const median = a => { const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : 0; };
 const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-let user = lsGet('mq_user', ''), SN = 0, taps = 0, MYDAYS = [], CTSEL = null;
+let user = lsGet('mq_user', ''), SN = 0, taps = 0, MYDAYS = [], TRHID = {};
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
 const dAgo = k => { const d = new Date(today + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - k); return d.toISOString().slice(0, 10); };
 const isMe = n => n.toLowerCase() === user.toLowerCase();
 const CATN = { add: 'Addition', sub: 'Subtraction', mult: 'Times tables', mult2: '2-digit × 1-digit', div: 'Division', square: 'Squares' };
-
 async function api(path, opt = {}) {
   const h = { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' };
   if (SUPABASE_KEY.startsWith('eyJ')) h.Authorization = 'Bearer ' + SUPABASE_KEY;
@@ -110,7 +118,6 @@ async function api(path, opt = {}) {
   if (!r.ok) { let m = t; try { m = JSON.parse(t).message || t; } catch (e) {} const e = new Error(m || r.status); e.status = r.status; throw e; }
   return t ? JSON.parse(t) : null;
 }
-
 /* ---- settings (editable from the hidden admin screen) ---- */
 const DEF = { counts: { add: 3, sub: 3, mult: 7, mult2: 2, div: 3, square: 2 },
   r: { addMin: 12, addMax: 99, multMin: 2, multMax: 12, m2aMin: 12, m2aMax: 49, m2bMin: 3, m2bMax: 9, divMin: 3, divMax: 12, sqMin: 13, sqMax: 25 }, penalty: 3 };
@@ -120,7 +127,6 @@ async function loadCfg() {
     CFG = { counts: { ...DEF.counts, ...c.counts }, r: { ...DEF.r, ...c.r }, penalty: c.penalty ?? DEF.penalty };
   } catch (e) { CFG = DEF; }
 }
-
 /* ---- seeded daily quiz ---- */
 function rng(seed) {
   let h = 1779033703 ^ seed.length;
@@ -145,7 +151,6 @@ function makeQuiz(date) {
   for (let i = q.length - 1; i > 0; i--) { const j = n(0, i); [q[i], q[j]] = [q[j], q[i]]; }
   return q;
 }
-
 /* ---- shared quiz runner (daily + practice) ---- */
 function run(next, o, done) {
   let cur, t0, miss = 0; const log = [], T = performance.now();
@@ -167,9 +172,7 @@ function run(next, o, done) {
   }, 100);
   nx();
 }
-
 const logoSvg = w => '<svg viewBox="172 70 318 310" width="' + w + '" height="' + Math.round(w * .975) + '" aria-hidden="true" style="color:var(--ink);flex:none"><path d="M229 162 L229 140 C229 100 270 72 331 72 C392 72 433 100 433 140 L433 162Z" fill="currentColor"></path><rect x="229" y="138" width="204" height="24" fill="#B3242E"></rect><rect x="172" y="162" width="318" height="34" rx="17" fill="currentColor"></rect><circle cx="275" cy="252" r="14" fill="currentColor"></circle><circle cx="387" cy="252" r="14" fill="currentColor"></circle><circle cx="387" cy="252" r="40" fill="none" stroke="currentColor" stroke-width="10"></circle><path d="M424 283 C452 300 466 340 456 378" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"></path><path d="M232 333 C250 308 290 292 331 318 C328 338 295 352 262 348 C246 345 236 340 232 333Z" fill="currentColor"></path><path d="M431 333 C413 308 372 292 331 318 C334 338 367 352 400 348 C416 345 427 340 431 333Z" fill="currentColor"></path></svg>';
-
 /* ---- screens ---- */
 function shell(inner) {
   $('#app').innerHTML = '<div class="top"><div class="brand" id="logo">' + logoSvg(46) + '<div><b>HOW’D YOU FIGURE?</b><small>MATHS WITH MATES</small></div></div><span class="pill">' + SN + ' DAY STREAK</span><button class="ghost sm" id="chg">' + esc(user) + '</button></div>' + inner + fbFooter();
@@ -177,7 +180,6 @@ function shell(inner) {
   $('#logo').onclick = () => { if (++taps >= 5) { taps = 0; admin(); } else setTimeout(() => taps = 0, 2500); };
   bindFb();
 }
-
 /* Usernames are case-insensitive. The database remembers the first spelling used and hands it back. */
 async function claimName(v) {
   const call = api('rpc/claim_name', { method: 'POST', body: JSON.stringify({ p_name: v }) }).then(r => (typeof r === 'string' && r) ? r : v).catch(() => v);
@@ -196,7 +198,6 @@ function streak(dates) {
   const s = new Set(dates); const d = new Date(today + 'T12:00:00Z'); if (!s.has(today)) d.setUTCDate(d.getUTCDate() - 1);
   let n = 0; while (s.has(d.toISOString().slice(0, 10))) { n++; d.setUTCDate(d.getUTCDate() - 1); } return n;
 }
-
 async function home() {
   shell('<p class="mut c">Loading…</p>');
   let tr, wk, md, cp;
@@ -219,19 +220,15 @@ async function home() {
   const dts = MYDAYS.map(x => x.d); if (mine && !dts.includes(today)) dts.push(today);
   SN = streak(dts);
   const nq = Object.values(CFG.counts).reduce((a, b) => a + b, 0);
-
   let h = '<div class="card hero pop">';
   if (mine) h += '<p class="mut" style="margin:0">Today’s result</p><div class="big">' + f1(+mine.score) + ' s</div><p class="mut" style="margin:6px 0 0">Rank ' + (tr.indexOf(mine) + 1) + ' of ' + tr.length + '. Time ' + f1(+mine.total_seconds) + ' s plus ' + mine.misses + ' wrong × ' + CFG.penalty + ' s. New quiz at midnight US Eastern.</p><button id="rv" style="margin-top:12px">Review my answers</button>';
   else h += '<div class="kick">TODAY’S FIGURING</div><div class="big">' + nq + ' questions</div><p class="mut" style="margin-top:6px">Same set for every mate. Wrong answers add ' + CFG.penalty + ' s. One scored try per day.</p><button id="play">Start today’s quiz</button>';
   h += '</div><button class="blue" id="pr">Practice<small>and tips &amp; tricks</small></button>';
-
   h += '<h2>Today’s leaderboard</h2><div class="card">' + (tr.length ? '<table><tr><th>#</th><th>Name</th><th class="n">Score</th><th class="n">Wrong</th></tr>' +
     tr.map((r, i) => '<tr class="' + (isMe(r.username) ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + esc(r.username) + '</td><td class="n">' + f1(+r.score) + ' s</td><td class="n">' + r.misses + '</td></tr>').join('') + '</table>' : '<p class="mut" style="margin:0">No scores yet today. Be the first.</p>') + '</div>';
-
   const wl = (wk || []).map(x => ({ n: x.uname, a: +x.avg_score, p: +x.days }));
   h += '<h2>Last 7 days</h2><div class="card">' + (wk === null ? '<p class="mut" style="margin:0">Not available yet. It appears once the latest database update has been installed.</p>' : wl.length ? '<table><tr><th>#</th><th>Name</th><th class="n">Average</th><th class="n">Days</th></tr>' +
     wl.map((r, i) => '<tr class="' + (isMe(r.n) ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + esc(r.n) + '</td><td class="n">' + f1(r.a) + ' s</td><td class="n">' + r.p + '</td></tr>').join('') + '</table>' : '<p class="mut" style="margin:0">Shows players with at least 2 days this week.</p>') + '</div>';
-
   h += '<h2>My progress</h2>';
   if (md === null) h += '<div class="card"><p class="mut" style="margin:0">Progress isn’t available yet. It appears once the latest database update has been installed.</p></div>';
   else if (!MYDAYS.length) h += '<div class="card"><p class="mut" style="margin:0">Play a daily quiz to start tracking your progress against the field.</p></div>';
@@ -261,14 +258,23 @@ async function home() {
     });
   };
 }
-
 /* ---- history sync: practice summaries + table tests live in the database, cached in localStorage ---- */
 /* Local keys: mq_pr_<user> (old full sessions, read once for migration), mq_ps_<user> (practice day summaries),
-   mq_pq_<user> (unsent saves), mq_pm_<user> (migration done flag), mq_tt_/mq_dt_<user> (table runs, unchanged). */
+   mq_pq_<user> (unsent saves), mq_pm_<user> (migration done flag), mq_tt_/mq_dt_<user> (table runs),
+   mq_tm_<kind>_<user> (table-run migration done flag). */
 const LK = () => user.toLowerCase();
 const pk = () => 'mq_pr_' + LK(), psk = () => 'mq_ps_' + LK(), pqk = () => 'mq_pq_' + LK();
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const SYNC = {};
+/* A table run only counts if (nearly) all 121 facts were answered. Partial runs are ignored everywhere. */
+const isFull = r => !!(r && r.f && Object.keys(r.f).length >= 100);
+const runKey = r => r.d + '|' + Object.keys(r.f).length + '|' + Math.round(Object.values(r.f).reduce((a, z) => a + z.t, 0) * 100);
+const runsOf = kd => lsGet(KIND[kd].key + LK(), []).filter(isFull);
+const runMs = r => r.ms != null ? r.ms : Object.values(r.f).reduce((a, z) => a + (z.m || 0), 0);
+/* Total time of a run including the penalty for wrong answers. Older runs have no stored total, so they get an estimate (est: true). */
+const runTime = r => { const est = r.tot == null; return { s: (est ? Object.values(r.f).reduce((a, z) => a + z.t, 0) : r.tot) + runMs(r) * CFG.penalty, est }; };
+const mmss = s => { s = Math.round(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const mmssx = s => { const t = Math.round(s * 10) / 10, m = Math.floor(t / 60); return m + ':' + (t - m * 60).toFixed(1).padStart(4, '0'); };
 function mergeDay(rows, d, cats) {
   let r = rows.find(x => x.d === d);
   if (!r) { r = { d, c: {} }; rows.push(r); rows.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0); }
@@ -291,7 +297,7 @@ async function doFlush() {
         await api('rpc/save_practice_day', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ p_user: u, p_day: it.d, p_cats: it.c }) });
         const pc = lsGet(sk, []); mergeDay(pc, it.d, it.c); lsSet(sk, pc);
       } else {
-        await api('table_runs', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ username: u, kind: it.k, day: it.d, data: { f: it.f } }) });
+        await api('table_runs', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ username: u, kind: it.k, day: it.d, data: { f: it.f, tot: it.tot, ms: it.ms } }) });
       }
       lsSet(qk, lsGet(qk, []).filter(x => x.id !== it.id));
     } catch (e) {
@@ -314,19 +320,23 @@ async function syncPractice() {
     lsSet(pqk(), q); lsSet(mk, true);
   }
 }
+/* Table runs: the database is the source of truth. The first time on each device, any full runs that only exist
+   on this device are uploaded (merged, never replaced), then the database wins. Partial runs are ignored. */
 async function syncTables(kd) {
-  const K = KIND[kd], lk = LK(), key = K.key + lk, local = lsGet(key, []);
+  const K = KIND[kd], lk = LK(), key = K.key + lk, mk = 'mq_tm_' + kd + '_' + lk;
   const rows = await api('table_runs?select=day,data&ukey=eq.' + lk + '&kind=eq.' + kd + '&order=day.desc,id.desc&limit=30');
-  if (!rows.length) { // nothing in the database yet: upload what this browser has (once), then the database wins
-    if (local.length) {
-      await api('table_runs', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(local.map(r => ({ username: user, kind: kd, day: r.d, data: { f: r.f } }))) });
-      lsSet(pqk(), lsGet(pqk(), []).filter(x => x.k !== kd));
-    }
-    return;
+  const db = rows.reverse().map(r => { const d = r.data || {}; return { d: r.day, f: d.f || {}, tot: d.tot, ms: d.ms }; }).filter(isFull);
+  const have = new Set(db.map(runKey));
+  const pend = lsGet(pqk(), []).filter(x => x.k === kd).map(x => ({ d: x.d, f: x.f, tot: x.tot, ms: x.ms })).filter(isFull);
+  const pendKeys = new Set(pend.map(runKey));
+  let up = [];
+  if (!lsGet(mk, false)) {
+    up = lsGet(key, []).filter(isFull).filter(r => !have.has(runKey(r)) && !pendKeys.has(runKey(r)));
+    if (up.length) await api('table_runs', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(up.map(r => ({ username: user, kind: kd, day: r.d, data: { f: r.f, tot: r.tot, ms: r.ms } }))) });
+    lsSet(mk, true);
   }
-  const runs = rows.reverse().map(r => ({ d: r.day, f: (r.data && r.data.f) || {} }));
-  lsGet(pqk(), []).filter(x => x.k === kd).forEach(x => runs.push({ d: x.d, f: x.f })); // runs not uploaded yet
-  lsSet(key, runs.slice(-30));
+  const all = db.concat(up, pend.filter(r => !have.has(runKey(r)))).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
+  lsSet(key, all.slice(-30));
 }
 function ensureSync() {
   const lk = LK();
@@ -353,7 +363,19 @@ function savePractice(log) {
   const cats = {}; Object.entries(g).forEach(([c, a]) => cats[c] = [a.length, +avg(a).toFixed(2)]);
   queueItem({ k: 'practice', d: today, c: cats }); flushPending();
 }
-
+/* ---- category groups: all ×N tables are "Multiplication facts", all ÷N are "Division facts" ---- */
+const GM = 'Multiplication facts', GD = 'Division facts';
+const grpOf = c => c[0] === '×' ? GM : c[0] === '÷' ? GD : c;
+const gRank = c => c === GM ? 0 : c === GD ? 1 : 2;
+const GCOL = { 'Multiplication facts': '#C0392B', 'Division facts': '#2B7FB8', 'Addition with carry': '#2F9E5B', 'Addition, no carry': '#8E6BBF', 'Subtraction with borrow': '#E08A1E', 'Subtraction, no borrow': '#1AA6A6' };
+const gcol = c => GCOL[c] || '#7A7A7A';
+function groupRows(rows) {
+  return rows.map(r => {
+    const c = {};
+    Object.entries(r.c).forEach(([k, [n, a]]) => { const g = grpOf(k), o = c[g]; if (o) { const m = o[0] + n; c[g] = [m, (o[0] * o[1] + n * a) / m]; } else c[g] = [n, a]; });
+    return { d: r.d, c };
+  });
+}
 /* ---- practice (Zetamac-style) ---- */
 function pgen(op, P) {
   const M = P.addMax, A = P.mulA, B = P.mulB;
@@ -374,7 +396,6 @@ function tipFor(c) {
   if (n === 4) return 'Double twice.';
   return 'Drill the ×' + n + ' row until it’s recall. Anchor on a fact you know: 7 × 8 is 7 × 7 = 49 plus 7.';
 }
-
 async function practice(banner) {
   if (!SYNC[LK()]) shell('<p class="mut c">Loading your history…</p>');
   const synced = await ensureSync();
@@ -382,6 +403,7 @@ async function practice(banner) {
   const R = practiceRows(), st = pstats(R), list = Object.values(st);
   const cur = s => s.n30 >= 3 ? s.a30 : s.a;
   const opn = { '+': 'Addition', '-': 'Subtraction', '×': 'Multiplication', '÷': 'Division' };
+  let drawTrend = null;
   let x = '<button class="ghost sm" id="back">← Back</button><h2 style="margin-top:12px">Practice</h2><button id="go">Start practice<small>Timed round · ' + (P.secs % 60 ? P.secs + ' seconds' : P.secs / 60 + ' min') + '</small></button><button class="blue" id="tt" style="margin-top:10px">Multiplication table test<small>' + ttMeta('mul') + '</small></button><button class="blue" id="dt" style="margin-top:10px">Division table test<small>' + ttMeta('div') + '</small></button><button class="ghost" id="wk" style="margin-top:10px;width:100%">Weak facts drill<small>' + wkMeta() + '</small></button><button class="ghost" id="tl" style="margin-top:10px;width:100%">Tips and tricks library</button>';
   if (banner && banner.msg) x += '<div class="card" style="margin-top:12px">' + esc(banner.msg) + '</div>'; else if (banner) x += '<div class="card pop" style="margin-top:12px"><b>Last session: ' + banner.n + ' problems, ' + f1(banner.a) + ' s average</b><p class="mut" style="margin:6px 0 0">Slowest: ' + banner.slow.map(s => esc(s.x) + ' (' + f1(s.t) + ' s)').join(', ') + '</p></div>';
   x += '<div class="card" style="margin-top:12px"><details id="pset"' + (lsGet('mq_setopen', false) ? ' open' : '') + '><summary>Settings</summary><div>' + Object.keys(opn).map(o => '<label class="row2"><span>' + opn[o] + '</span><input type="checkbox" class="op" value="' + o + '"' + (P.ops.includes(o) ? ' checked' : '') + '></label>').join('') +
@@ -392,8 +414,19 @@ async function practice(banner) {
   if (R.length) {
     const sum = k => list.reduce((a, s) => a + s[k], 0), totN = sum('n'), totT = sum('t'), n30 = sum('n30'), t30 = sum('t30');
     const dayAvg = r => { let n = 0, t = 0; Object.values(r.c).forEach(([q, a]) => { n += q; t += q * a; }); return [n, n ? t / n : 0]; };
+    /* grouped totals: multiplication and division as one row each (expandable), then the other categories */
+    const GR = groupRows(R), gs = pstats(GR), gl = Object.values(gs).sort((a, b) => gRank(a.c) - gRank(b.c) || b.n - a.n);
+    const subs = pre => list.filter(s => s.c[0] === pre).sort((a, b) => parseInt(a.c.slice(1)) - parseInt(b.c.slice(1)));
+    const tdv = s => '<td class="n">' + s.n + '</td><td class="n">' + f1(s.a) + ' s</td><td class="n">' + (s.a30 == null ? '–' : f1(s.a30) + ' s') + '</td>';
+    let tb = '';
+    gl.forEach(s => {
+      const sub = s.c === GM ? subs('×') : s.c === GD ? subs('÷') : [], id = s.c === GM ? 'm' : 'd';
+      tb += '<tr' + (sub.length ? ' class="grp" data-g="' + id + '" role="button" tabindex="0" aria-expanded="false"' : '') + '><td><span class="cv">' + (sub.length ? '▸' : '') + '</span><i class="dot" style="background:' + gcol(s.c) + '"></i>' + esc(s.c) + '</td>' + tdv(s) + '</tr>';
+      sub.forEach(z => { tb += '<tr class="sub" data-p="' + id + '" hidden><td>' + z.c[0] + parseInt(z.c.slice(1)) + '</td>' + tdv(z) + '</tr>'; });
+    });
     x += '<h2>Practice totals</h2><div class="stats"><div><b>' + totN.toLocaleString('en-GB') + '</b>Questions</div><div><b>' + f1(totT / totN) + ' s</b>Lifetime avg</div><div><b>' + (n30 ? f1(t30 / n30) + ' s' : '–') + '</b>Last 30 days</div></div>' +
-      '<div class="card"><details><summary>Totals by category</summary><div><table><tr><th>Type</th><th class="n">Questions</th><th class="n">Lifetime</th><th class="n">30 days</th></tr>' + list.slice().sort((a, b) => b.n - a.n).map(s => '<tr><td>' + esc(s.c) + '</td><td class="n">' + s.n + '</td><td class="n">' + f1(s.a) + ' s</td><td class="n">' + (s.a30 == null ? '–' : f1(s.a30) + ' s') + '</td></tr>').join('') + '</table></div></details></div>';
+      '<div class="card"><details><summary>Totals by category</summary><div><table id="ctab"><tr><th>Type</th><th class="n">Questions</th><th class="n">Lifetime</th><th class="n">30 days</th></tr>' + tb + '</table><p class="mut" style="margin:8px 0 0">Tap Multiplication facts or Division facts to see each table.</p></div></details>' +
+      '<details><summary>Recent practice days</summary><div><table><tr><th>Date</th><th class="n">Solved</th><th class="n">Avg</th></tr>' + R.slice(-14).reverse().map(r => { const [n, a] = dayAvg(r); return '<tr><td>' + esc(r.d.slice(5)) + '</td><td class="n">' + n + '</td><td class="n">' + f1(a) + ' s</td></tr>'; }).join('') + '</table><p class="mut" style="margin:8px 0 0">' + (synced ? 'Saved to your name, so your practice history follows you to any device.' : 'Couldn’t reach the history database, so this shows what is saved on this device. New rounds upload automatically once you’re back online.') + '</p></div></details></div>';
     const slow = list.filter(s => s.n >= 3).sort((a, b) => cur(b) - cur(a)).slice(0, 5);
     if (slow.length) {
       x += '<h2>Where you’re slowest</h2><div class="card"><table><tr><th>Type</th><th class="n">30 days</th><th class="n">Lifetime</th><th class="n">Tips</th></tr>' + slow.map(s => '<tr><td>' + esc(s.c) + '</td><td class="n warn">' + (s.a30 == null ? '–' : f1(s.a30) + ' s') + '</td><td class="n">' + f1(s.a) + ' s</td><td class="n"><a href="#" class="tl" data-c="' + esc(s.c) + '">Tips</a></td></tr>').join('') + '</table><p class="mut" style="margin:8px 0 0">Ranked by your last 30 days when you have at least 3 answers there, otherwise by lifetime.</p></div>' +
@@ -405,14 +438,16 @@ async function practice(banner) {
       const RC = R.slice(-60), lab = RC.map(r => r.d.slice(5));
       x += '<h2>Speed over time</h2><div class="card">' + lineChart([{ v: RC.map(r => dayAvg(r)[1]), c: 'var(--g)' }], lab, 'Average seconds per problem by practice day', 'sec') + '<p class="mut" style="margin:4px 0 0">Average seconds per problem, one point per practice day (last 60). Lower is better.</p></div>' +
         '<h2>Problems solved</h2><div class="card">' + lineChart([{ v: RC.map(r => dayAvg(r)[0]), c: 'var(--b)' }], lab, 'Problems solved per practice day', 'count', true) + '<p class="mut" style="margin:4px 0 0">Compare days of the same length. Higher is better.</p></div>';
+      /* one chart, one coloured line per group; tap a name to hide or show it */
+      const TD = R.slice(-30), TG = groupRows(TD), tlab = TD.map(r => r.d.slice(5));
+      x += '<h2>Trend by category</h2><div class="card" id="trc"></div>';
+      drawTrend = () => {
+        const series = gl.filter(s => !TRHID[s.c]).map(s => ({ c: gcol(s.c), v: TG.map(r => r.c[s.c] ? r.c[s.c][1] : null) })).filter(s => s.v.some(v => v != null));
+        $('#trc').innerHTML = '<div class="chips">' + gl.map(s => '<span class="chip' + (TRHID[s.c] ? ' off' : '') + '" role="button" tabindex="0" data-g="' + esc(s.c) + '"><i class="dot" style="background:' + gcol(s.c) + '"></i>' + esc(s.c) + '</span>').join('') + '</div>' +
+          (series.length ? lineChart(series, tlab, 'Average seconds per problem by category', 'sec') : '<p class="mut" style="margin:0">Tap a name above to show its line.</p>') +
+          '<p class="mut" style="margin:4px 0 0">Average seconds per problem on each practice day (last 30). Multiplication and division show how well your facts are memorised; the others show calculation speed. Tap a name to hide or show it. Lower is better.</p>';
+      };
     }
-    const cc = list.filter(s => s.days.length > 1).sort((a, b) => b.n - a.n);
-    if (cc.length) {
-      if (!cc.find(s => s.c === CTSEL)) CTSEL = cc[0].c;
-      x += '<h2>Trend by category</h2><div class="card"><select id="cts" aria-label="Category">' + cc.map(s => '<option value="' + esc(s.c) + '"' + (s.c === CTSEL ? ' selected' : '') + '>' + esc(s.c) + '</option>').join('') + '</select><div id="ctc"></div></div>';
-    }
-    x += '<h2>Recent practice days</h2><div class="card"><table><tr><th>Date</th><th class="n">Solved</th><th class="n">Avg</th></tr>' + R.slice(-6).reverse().map(r => { const [n, a] = dayAvg(r); return '<tr><td>' + esc(r.d.slice(5)) + '</td><td class="n">' + n + '</td><td class="n">' + f1(a) + ' s</td></tr>'; }).join('') + '</table><p class="mut" style="margin:8px 0 0">' + (synced ? 'Saved to your name, so your practice history follows you to any device.' : 'Couldn’t reach the history database, so this shows what is saved on this device. New rounds upload automatically once you’re back online.') + '</p></div>';
-    var catChart = c => { const s = st[c], d = s.days.slice(-60); return lineChart([{ v: d.map(z => z[2]), c: 'var(--g)' }], d.map(z => z[0].slice(5)), 'Average seconds per problem, ' + c, 'sec') + '<p class="mut" style="margin:4px 0 0">Average seconds per problem for ' + esc(c) + ' on each day you practiced it. Lower is better.</p>'; };
   }
   shell(x);
   loadRecords();
@@ -422,7 +457,18 @@ async function practice(banner) {
   $('#wk').onclick = weakDrill;
   $('#tl').onclick = () => tips();
   document.querySelectorAll('.tl').forEach(a => a.onclick = e => { e.preventDefault(); tips(topicOf(a.dataset.c)); });
-  if ($('#cts')) { $('#ctc').innerHTML = catChart(CTSEL); $('#cts').onchange = e => { CTSEL = e.target.value; $('#ctc').innerHTML = catChart(CTSEL); }; }
+  const ct = $('#ctab');
+  if (ct) {
+    const flip = r => { const o = r.getAttribute('aria-expanded') !== 'true'; r.setAttribute('aria-expanded', o); ct.querySelectorAll('tr.sub[data-p="' + r.dataset.g + '"]').forEach(s => { s.hidden = !o; }); };
+    ct.onclick = e => { const r = e.target.closest('tr.grp'); if (r) flip(r); };
+    ct.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { const r = e.target.closest('tr.grp'); if (r) { e.preventDefault(); flip(r); } } };
+  }
+  if (drawTrend) {
+    drawTrend();
+    const tgl = c => { TRHID[c.dataset.g] = !TRHID[c.dataset.g]; drawTrend(); };
+    $('#trc').onclick = e => { const c = e.target.closest('.chip'); if (c) tgl(c); };
+    $('#trc').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { const c = e.target.closest('.chip'); if (c) { e.preventDefault(); tgl(c); } } };
+  }
   $('#pset').ontoggle = e => lsSet('mq_setopen', e.target.open);
   const wh = () => { $('#wh').hidden = !$('#wh').hidden; };
   $('#wq').onclick = wh; $('#wq').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); wh(); } };
@@ -445,22 +491,23 @@ async function practice(banner) {
     });
   };
 }
-
-/* ---- charts ---- */
+/* ---- charts (null values are skipped; the line joins the points that exist) ---- */
 function lineChart(series, labels, label, unit, int) {
-  const n = labels.length, W = 320, H = 156, P = 40, R = 12, T = 18, B = 26, all = series.flatMap(s => s.v);
+  const n = labels.length, W = 320, H = 156, P = 40, R = 12, T = 18, B = 26, all = series.flatMap(s => s.v).filter(v => v != null);
+  if (!all.length) return '';
   let lo = Math.min(...all), hi = Math.max(...all); if (hi === lo) { hi += 1; lo = Math.max(0, lo - 1); }
   const raw = (hi - lo) / 3, mag = Math.pow(10, Math.floor(Math.log10(raw))), step = Math.max(int ? 1 : 0, (int ? [1, 2, 5, 10] : [1, 2, 2.5, 5, 10]).map(m => m * mag).find(q => q >= raw) || mag * 10);
   const y0 = Math.floor(lo / step + 1e-9) * step, y1 = Math.ceil(hi / step - 1e-9) * step, ticks = []; for (let t = y0; t <= y1 + step / 1000; t += step) ticks.push(+t.toFixed(6));
   const px = i => n > 1 ? P + i * (W - P - R) / (n - 1) : (W + P - R) / 2, py = v => T + (1 - (v - y0) / (y1 - y0 || 1)) * (H - T - B), fm = v => String(+v.toFixed(2));
   const idx = n <= 4 ? labels.map((_, i) => i) : [...new Set([0, Math.round((n - 1) / 3), Math.round(2 * (n - 1) / 3), n - 1])];
+  const sw = series.length > 2 ? 2.5 : 3, rad = n > 16 ? 2.5 : 3.5;
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(label)}"><text x="2" y="10" font-size="10" font-weight="800" fill="var(--mut)">${esc(unit || '')}</text>` +
     ticks.map(t => `<line x1="${P}" y1="${py(t)}" x2="${W - R}" y2="${py(t)}" stroke="var(--line)" stroke-width="1"/><text x="${P - 6}" y="${py(t) + 3.5}" font-size="10" text-anchor="end" fill="var(--mut)">${fm(t)}</text>`).join('') +
     `<line x1="${P}" y1="${T}" x2="${P}" y2="${H - B}" stroke="var(--mut)" stroke-width="1.5"/>` +
-    series.map(s => `<polyline fill="none" stroke="${s.c}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${s.v.map((v, i) => px(i) + ',' + py(v)).join(' ')}"/>` + s.v.map((v, i) => `<circle cx="${px(i)}" cy="${py(v)}" r="3.5" fill="${s.c}"/>`).join('')).join('') +
+    series.map(s => { const pts = s.v.map((v, i) => v == null ? null : [px(i), py(v)]).filter(Boolean);
+      return `<path fill="none" stroke="${s.c}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" d="${pts.map((p, i) => (i ? 'L' : 'M') + p[0] + ' ' + p[1]).join(' ')}"/>` + pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="${rad}" fill="${s.c}"/>`).join(''); }).join('') +
     idx.map(i => `<text x="${px(i)}" y="${H - 8}" font-size="10" text-anchor="${i === 0 && n > 1 ? 'start' : i === n - 1 && n > 1 ? 'end' : 'middle'}" fill="var(--mut)">${esc(labels[i])}</text>`).join('') + `</svg>`;
 }
-
 /* ---- multiplication + division table tests with heat maps ---- */
 const lerp = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 const tcol = t => { if (t == null) return 'var(--line)'; const A = [156, 192, 154], B = [232, 184, 74], C = [179, 36, 46]; const c = t <= 1.5 ? A : t <= 3.5 ? lerp(A, B, (t - 1.5) / 2) : t <= 6 ? lerp(B, C, (t - 3.5) / 2.5) : C; return 'rgb(' + c.join(',') + ')'; };
@@ -472,7 +519,6 @@ const KIND = {
   div: { name: 'Division table test', key: 'mq_dt_', sym: '÷', ans: (a, b) => b, mk: (d, q) => ({ t: d * q + ' ÷ ' + d, a: q }), parse: x => { const [p, d] = x.split(' ÷ ').map(Number); return [d, p / d]; }, lab: (d, q) => d * q + ' ÷ ' + d + ' = ' + q, rowMatch: (z, a) => z.a === a,
     intro: 'The reverse of the times tables: 121 division facts such as 56 ÷ 7, once each, after a short typing warm-up. Rows are the divisor and columns are the answer.', axes: 'Rows are the divisor (what you divide by), columns are the answer.' }
 };
-
 function tablesTest(kd) {
   const K = KIND[kd], base = { 1: .8, 2: 1, 3: 1.2 };
   const cal = [7, 4, 9, 42, 63, 81, 108, 132, 144].map(n => ({ t: 'Type ' + n, a: n, c: 'cal' }));
@@ -481,36 +527,32 @@ function tablesTest(kd) {
     [1, 2, 3].forEach(d => { const xs = c.filter(e => e.x.slice(5).length === d).map(e => e.t); if (xs.length) base[d] = median(xs); });
     const q = []; for (let a = 2; a <= 12; a++) for (let b = 2; b <= 12; b++) q.push({ ...K.mk(a, b), c: 'tt' });
     shuf(q);
-    run(i => q[i], { n: q.length, keep: true }, log => {
+    /* no "keep": tapping the X quits and discards the run, so unfinished tests never reach your history */
+    run(i => q[i], { n: q.length }, log => {
       if (!log) return tables(kd);
+      if (log.length < q.length) return tables(kd, 'That test wasn’t finished, so nothing was saved. Heat maps and records need all 121 facts.');
       const f = {};
       log.forEach(e => { const [a, b] = K.parse(e.x); f[a + 'x' + b] = { t: Math.max(.2, +(e.t - (base[String(K.ans(a, b)).length] || .8)).toFixed(2)), m: e.m }; });
-      const key = K.key + user.toLowerCase(), runs = lsGet(key, []); runs.push({ d: today, f }); lsSet(key, runs.slice(-30));
-      queueItem({ k: kd, d: today, f }); flushPending();
-      if (log.length === q.length) { const tot = log.reduce((a, e) => a + e.t, 0), ms = log.reduce((a, e) => a + e.m, 0); api('table_records', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ username: user, kind: kd, total_seconds: +tot.toFixed(2), misses: ms, score: +(tot + ms * CFG.penalty).toFixed(2) }) }).catch(() => {}); }
+      const tot = +log.reduce((a, e) => a + e.t, 0).toFixed(2), ms = log.reduce((a, e) => a + e.m, 0);
+      const key = K.key + LK(), runs = lsGet(key, []); runs.push({ d: today, f, tot, ms }); lsSet(key, runs.filter(isFull).slice(-30));
+      queueItem({ k: kd, d: today, f, tot, ms }); flushPending();
+      api('table_records', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ username: user, kind: kd, total_seconds: tot, misses: ms, score: +(tot + ms * CFG.penalty).toFixed(2) }) }).catch(() => {});
       tables(kd);
     });
   });
 }
-
-async function tables(kd, sel) {
+async function tables(kd, msg) {
   if (!SYNC[LK()]) shell('<p class="mut c">Loading your history…</p>');
   await ensureSync();
-  const K = KIND[kd], runs = lsGet(K.key + user.toLowerCase(), []);
+  const K = KIND[kd], runs = runsOf(kd), L3 = runs.slice(-3).reverse(); // newest first: Latest, Previous, Earlier
   let x = '<button class="ghost sm" id="back">← Practice</button><h2 style="margin-top:12px">' + K.name + '</h2><p class="mut">' + K.intro + '</p><button id="go">Start test<small>' + ttMeta(kd) + '</small></button>';
+  if (msg) x += '<div class="card" style="margin-top:12px">' + esc(msg) + '</div>';
+  x += '<div class="card" id="rcd" style="margin-top:12px"><p class="mut" style="margin:0">Loading your fastest time…</p></div>';
   if (runs.length) {
-    const v = sel == null ? String(runs.length - 1) : String(sel);
-    const get = (a, b) => { const k = a + 'x' + b; if (v === 'avg') { const xs = runs.filter(r => r.f[k]).map(r => r.f[k]); return xs.length ? { t: avg(xs.map(z => z.t)), m: xs.reduce((s, z) => s + z.m, 0) } : null; } return (runs[+v] && runs[+v].f[k]) || null; };
-    x += '<h2>Heat map</h2><select id="sel" aria-label="Which run">' + runs.map((r, i) => '<option value="' + i + '"' + (v === String(i) ? ' selected' : '') + '>Run ' + (i + 1) + ' (' + esc(r.d) + ')</option>').join('') + (runs.length > 1 ? '<option value="avg"' + (v === 'avg' ? ' selected' : '') + '>Average of all runs</option>' : '') + '</select>';
-    const all = []; let g = '<tr><th></th>'; for (let b = 2; b <= 12; b++) g += '<th>' + b + '</th>'; g += '</tr>';
-    for (let a = 2; a <= 12; a++) { g += '<tr><th>' + a + '</th>'; for (let b = 2; b <= 12; b++) { const z = get(a, b); if (z) all.push({ a, b, t: z.t, m: z.m }); g += '<td data-k="' + a + 'x' + b + '" style="background:' + tcol(z ? z.t : null) + ';color:' + tcx(z ? z.t : null) + '">' + (z ? f1(z.t) + (z.m ? '*' : '') : '') + '</td>'; } g += '</tr>'; }
-    const solid = all.filter(z => z.t <= 2).length, weak = all.filter(z => z.t > 4).length, mid = all.length - solid - weak;
-    x += '<div class="gridwrap"><table class="grid" id="grid">' + g + '</table></div><p class="mut" style="margin-top:8px">' + K.axes + ' Sage green is under 1.5 s, brick red is over 6 s, grey wasn’t tested. * means a wrong answer came first. Tap a square for its history.</p><div class="card" id="detail">Tap a square to see how that fact has changed across runs.</div>' +
-      '<div class="stats"><div><b class="good">' + solid + '</b>Solid<br><span class="mut">under 2 s</span></div><div><b>' + mid + '</b>Middle<br><span class="mut">2 to 4 s</span></div><div><b class="warn">' + weak + '</b>Weak<br><span class="mut">over 4 s</span></div></div>';
-    const hard = all.slice().sort((p, q) => (q.t + q.m * 2) - (p.t + p.m * 2)).slice(0, 8);
-    x += '<h2>Hardest facts</h2><div class="card"><table><tr><th>Fact</th><th class="n">Time</th></tr>' + hard.map(z => '<tr><td>' + K.lab(z.a, z.b) + '</td><td class="n warn">' + f1(z.t) + ' s' + (z.m ? ' *' : '') + '</td></tr>').join('') + '</table></div>';
-    let bars = ''; for (let a = 2; a <= 12; a++) { const xs = all.filter(z => K.rowMatch(z, a)); const m = xs.length ? avg(xs.map(z => z.t)) : 0; bars += '<div class="bar"><span>' + K.sym + a + '</span><i style="width:' + Math.min(100, m / 6 * 100) + '%;background:' + tcol(m) + '"></i><b>' + f1(m) + ' s</b></div>'; }
-    x += '<h2>Average by ' + (kd === 'div' ? 'divisor' : 'table') + '</h2><div class="card">' + bars + '</div>';
+    const names = ['Latest', 'Previous', 'Earlier'];
+    const cards = L3.map((r, i) => { const t = runTime(r); return '<div class="rc" data-v="' + i + '" role="button" tabindex="0"><span>' + names[i] + '</span><b>' + (t.est ? '~' : '') + mmss(t.s) + '</b><small>' + esc(r.d.slice(5)) + ' · ' + runMs(r) + ' wrong</small></div>'; });
+    if (L3.length > 1) cards.push('<div class="rc" data-v="avg" role="button" tabindex="0"><span>Average</span><b>' + mmss(avg(L3.map(r => runTime(r).s))) + '</b><small>last ' + L3.length + ' runs</small></div>');
+    x += '<h2>Heat map</h2><div class="rcs">' + cards.join('') + '</div>' + (L3.some(r => r.tot == null) ? '<p class="mut" style="margin:-4px 0 10px">Time includes answering plus ' + CFG.penalty + ' s per wrong answer. ~ marks older runs, which show an estimate with typing time removed.</p>' : '<p class="mut" style="margin:-4px 0 10px">Time includes answering plus ' + CFG.penalty + ' s per wrong answer. Tap a run to see its heat map.</p>') + '<div id="hv"></div>';
     if (runs.length > 1) {
       const means = runs.map(r => avg(Object.values(r.f).map(z => z.t))), sol = runs.map(r => Object.values(r.f).filter(z => z.t <= 2).length), lab = runs.map(r => r.d.slice(5));
       x += '<h2>Trend across runs</h2><div class="card">' + lineChart([{ v: means, c: 'var(--g)' }], lab, 'Average seconds per fact by run', 'sec') + '<p class="mut" style="margin:4px 0 0">Average seconds per fact. Lower is better.</p></div><div class="card">' + lineChart([{ v: sol, c: 'var(--b)' }], lab, 'Solid facts by run', 'count', true) + '<p class="mut" style="margin:4px 0 0">Number of solid facts (under 2 s). Higher is better.</p></div>';
@@ -523,19 +565,49 @@ async function tables(kd, sel) {
   $('#back').onclick = () => practice();
   $('#go').onclick = () => tablesTest(kd);
   if ($('#wk')) $('#wk').onclick = weakDrill;
-  if ($('#sel')) $('#sel').onchange = e => tables(kd, e.target.value);
-  if ($('#grid')) $('#grid').onclick = e => {
-    const td = e.target.closest('td[data-k]'); if (!td) return; const k = td.dataset.k, [a, b] = k.split('x').map(Number);
-    const xs = runs.map((r, i) => r.f[k] ? 'run ' + (i + 1) + ': ' + f1(r.f[k].t) + ' s' + (r.f[k].m ? '*' : '') : null).filter(Boolean);
-    $('#detail').innerHTML = '<b>' + K.lab(a, b) + '</b><p class="mut" style="margin:6px 0 0">' + (xs.length ? xs.join(' → ') : 'Not tested yet.') + '</p>';
-  };
+  loadMyRecord(kd, runs);
+  if (runs.length) {
+    /* everything below the run cards for the chosen run (or the average of the last 3) */
+    const view = v => {
+      const get = (a, b) => { const k = a + 'x' + b; if (v === 'avg') { const xs = L3.filter(r => r.f[k]).map(r => r.f[k]); return xs.length ? { t: avg(xs.map(z => z.t)), m: xs.reduce((s, z) => s + z.m, 0) } : null; } const r = L3[+v]; return (r && r.f[k]) || null; };
+      const all = []; let g = '<tr><th></th>'; for (let b = 2; b <= 12; b++) g += '<th>' + b + '</th>'; g += '</tr>';
+      for (let a = 2; a <= 12; a++) { g += '<tr><th>' + a + '</th>'; for (let b = 2; b <= 12; b++) { const z = get(a, b); if (z) all.push({ a, b, t: z.t, m: z.m }); g += '<td data-k="' + a + 'x' + b + '" style="background:' + tcol(z ? z.t : null) + ';color:' + tcx(z ? z.t : null) + '">' + (z ? f1(z.t) + (z.m ? '*' : '') : '') + '</td>'; } g += '</tr>'; }
+      const solid = all.filter(z => z.t <= 2).length, weak = all.filter(z => z.t > 4).length, mid = all.length - solid - weak;
+      let h = '<div class="gridwrap"><table class="grid" id="grid">' + g + '</table></div><p class="mut" style="margin-top:8px">' + K.axes + ' Sage green is under 1.5 s, brick red is over 6 s, grey wasn’t tested. * means a wrong answer came first. Tap a square for its history.</p><div class="card" id="detail">Tap a square to see how that fact has changed across runs.</div>' +
+        '<div class="stats"><div><b class="good">' + solid + '</b>Solid<br><span class="mut">under 2 s</span></div><div><b>' + mid + '</b>Middle<br><span class="mut">2 to 4 s</span></div><div><b class="warn">' + weak + '</b>Weak<br><span class="mut">over 4 s</span></div></div>';
+      const hard = all.slice().sort((p, q) => (q.t + q.m * 2) - (p.t + p.m * 2)).slice(0, 8);
+      h += '<h2>Hardest facts</h2><div class="card"><table><tr><th>Fact</th><th class="n">Time</th></tr>' + hard.map(z => '<tr><td>' + K.lab(z.a, z.b) + '</td><td class="n warn">' + f1(z.t) + ' s' + (z.m ? ' *' : '') + '</td></tr>').join('') + '</table></div>';
+      let bars = ''; for (let a = 2; a <= 12; a++) { const xs = all.filter(z => K.rowMatch(z, a)); const m = xs.length ? avg(xs.map(z => z.t)) : 0; bars += '<div class="bar"><span>' + K.sym + a + '</span><i style="width:' + Math.min(100, m / 6 * 100) + '%;background:' + tcol(m) + '"></i><b>' + f1(m) + ' s</b></div>'; }
+      return h + '<h2>Average by ' + (kd === 'div' ? 'divisor' : 'table') + '</h2><div class="card">' + bars + '</div>';
+    };
+    const draw = v => { $('#hv').innerHTML = view(v); document.querySelectorAll('.rc').forEach(e => e.classList.toggle('on', e.dataset.v === String(v))); };
+    document.querySelectorAll('.rc').forEach(e => { e.onclick = () => draw(e.dataset.v); e.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); draw(e.dataset.v); } }; });
+    $('#hv').onclick = e => {
+      const td = e.target.closest('td[data-k]'); if (!td) return; const k = td.dataset.k, [a, b] = k.split('x').map(Number);
+      const xs = runs.slice(-8).map(r => r.f[k] ? r.d.slice(5) + ': ' + f1(r.f[k].t) + ' s' + (r.f[k].m ? '*' : '') : null).filter(Boolean);
+      $('#detail').innerHTML = '<b>' + K.lab(a, b) + '</b><p class="mut" style="margin:6px 0 0">' + (xs.length ? xs.join(' → ') : 'Not tested yet.') + '</p>';
+    };
+    draw('0');
+  }
 }
-
+/* fastest full run: the better of the shared records board and your saved runs */
+async function loadMyRecord(kd, runs) {
+  const el = $('#rcd'); if (!el) return;
+  let best = null;
+  try {
+    const r = await api('table_records?select=username,total_seconds,misses,score,created_at&kind=eq.' + kd + '&username=ilike.' + encodeURIComponent(user.replace(/_/g, '\\_')) + '&order=score.asc&limit=20');
+    const m = r.filter(z => isMe(z.username)).sort((a, b) => a.score - b.score)[0];
+    if (m) best = { s: +m.score, tot: +m.total_seconds, ms: m.misses, d: String(m.created_at).slice(0, 10) };
+  } catch (e) {}
+  runs.forEach(r => { if (r.tot != null) { const s = r.tot + runMs(r) * CFG.penalty; if (!best || s < best.s - 0.05) best = { s, tot: r.tot, ms: runMs(r), d: r.d }; } });
+  if (!$('#rcd')) return; // the page changed while loading
+  el.innerHTML = '<span class="mut">Your fastest full run</span>' + (best ? '<div class="big" style="color:var(--g)">' + mmssx(best.s) + '</div><p class="mut" style="margin:6px 0 0">' + mmssx(best.tot) + ' answering plus ' + best.ms + ' wrong (+' + Math.round(best.s - best.tot) + ' s) · ' + esc(best.d) + '</p>' : '<p class="mut" style="margin:6px 0 0">No record yet. Finish all 121 facts to set one.</p>');
+}
 /* ---- weak facts drill: your slowest or missed facts from both table tests, twice each ---- */
 function weakPick() {
   const items = [];
   for (const kd of ['mul', 'div']) {
-    const K = KIND[kd], runs = lsGet(K.key + user.toLowerCase(), []), m = {};
+    const K = KIND[kd], runs = runsOf(kd), m = {};
     runs.forEach(r => Object.entries(r.f).forEach(([f, z]) => { const e = m[f] = m[f] || { t: [], m: 0 }; e.t.push(z.t); e.m += z.m; }));
     Object.entries(m).forEach(([f, z]) => { const t = avg(z.t); if (t > 2 || z.m > 0) { const [a, b] = f.split('x').map(Number); items.push({ bad: t + z.m * 2, ...K.mk(a, b), c: 'Weak ' + K.sym }); } });
   }
@@ -551,12 +623,11 @@ function weakDrill() {
   });
 }
 function ttMeta(kd) {
-  const runs = lsGet(KIND[kd].key + user.toLowerCase(), []), last = runs[runs.length - 1];
+  const runs = runsOf(kd), last = runs[runs.length - 1];
   const sec = 15 + (last ? Object.values(last.f).reduce((a, z) => a + z.t, 0) + 121 * 1.2 : 121 * 3.5);
   return '121 questions · about ' + Math.max(1, Math.round(sec / 60)) + ' min';
 }
 function wkMeta() { const n = weakPick().length * 2; return n ? n + ' questions · about ' + Math.max(1, Math.round(n * 3.5 / 60)) + ' min' : 'Take a table test first'; }
-
 /* ---- review answers, install help, table records ---- */
 const ansOf = t => { const m = t.match(/^(\d+) ([+−×÷]) (\d+)$/); if (m) { const a = +m[1], b = +m[3]; return m[2] === '+' ? a + b : m[2] === '−' ? a - b : m[2] === '×' ? a * b : a / b; } const q = t.match(/^(\d+)²$/); return q ? q[1] * q[1] : ''; };
 async function review(date) {
@@ -604,7 +675,6 @@ async function loadRecords() {
     el.innerHTML = block('mul', 'Multiplication table, fastest full run') + '<div style="height:14px"></div>' + block('div', 'Division table, fastest full run') + '<p class="mut" style="margin:10px 0 0">Time to answer all 121 facts plus ' + CFG.penalty + ' s per wrong answer, shown as minutes:seconds. Shorter bar means a faster time. Each player’s best run counts.</p>';
   } catch (e) { el.innerHTML = '<p class="mut" style="margin:0">Records aren’t available yet.</p>'; }
 }
-
 /* ---- tips and tricks ---- */
 const TOPIC = { add: 'Addition', sub: 'Subtraction', mul: 'Times tables', mul2: 'Bigger multiplication', sq: 'Squares', div: 'Division', est: 'Estimating and checking' };
 const TOPICOF = { add: 'add', sub: 'sub', mult: 'mul', mult2: 'mul2', div: 'div', square: 'sq' };
@@ -624,7 +694,6 @@ function tips(open, fromHome) {
   shell('<button class="ghost sm" id="back">← Back</button><h2 style="margin-top:12px">Tips and tricks</h2><p class="mut">Short versions of classic mental-math methods, based on Secrets of Mental Math by Arthur Benjamin and Michael Shermer. Tap a topic to open it.</p>' + Object.keys(TOPIC).map(k => '<div class="card"><details' + (k === open ? ' open' : '') + '><summary>' + TOPIC[k] + '</summary>' + tipsHtml(k) + '</details></div>').join(''));
   $('#back').onclick = fromHome ? home : () => practice();
 }
-
 /* ---- reminders, email sign-up and feedback ---- */
 const say = (sel, t, ok) => { const e = $(sel); e.textContent = t; e.className = ok ? 'good' : 'warn'; };
 let lastFb = 0;
@@ -655,9 +724,7 @@ function more() {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([makeIcs(t)], { type: 'text/calendar' })); a.download = 'daily-quiz.ics';
     document.body.appendChild(a); a.click(); a.remove(); say('#m0', 'Calendar file ready. Open it and choose Add to put the daily reminder on your calendar.', true);
   };
-
 }
-
 /* ---- hidden admin screen: tap the logo 5 times, or add #admin to the address ---- */
 const CF = [['add', 'Addition'], ['sub', 'Subtraction'], ['mult', 'Times tables'], ['mult2', '2-digit × 1-digit'], ['div', 'Division'], ['square', 'Squares']];
 const RF = [['addMin', 'Add/sub: smallest number'], ['addMax', 'Add/sub: largest number'], ['multMin', 'Tables: smallest'], ['multMax', 'Tables: largest'], ['m2aMin', '2-digit: smallest'], ['m2aMax', '2-digit: largest'], ['m2bMin', '1-digit: smallest'], ['m2bMax', '1-digit: largest'], ['divMin', 'Division: smallest'], ['divMax', 'Division: largest'], ['sqMin', 'Squares: smallest'], ['sqMax', 'Squares: largest']];
@@ -704,7 +771,6 @@ async function admin() {
     try { await api('rpc/delete_score', { method: 'POST', body: JSON.stringify({ pw: $('#pw').value, uname: $('#du').value.trim(), d: $('#dd').value.trim() }) }); msg('Done. Any matching score was removed.', true); } catch (e) { msg(e.message); }
   };
 }
-
 (async () => {
   $('#app').innerHTML = '<p class="mut c" style="margin-top:80px">Loading…</p>';
   if (user) { const n = await claimName(user); if (n !== user) { user = n; lsSet('mq_user', n); } }
