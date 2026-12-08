@@ -81,12 +81,17 @@ select{font:inherit;padding:10px;border:2px solid var(--ink);border-radius:12px;
 tr[hidden]{display:none}
 tr.grp td{cursor:pointer;font-weight:800}tr.grp:focus-visible{outline:3px solid var(--b)}
 tr.sub td{font-size:13px;color:var(--mut);background:var(--soft)}tr.sub td:first-child{padding-left:30px}
+tr.xr td{background:var(--soft);font-weight:600;font-size:14px;padding:10px 12px}
 .cv{display:inline-block;width:16px;font-size:11px;transition:transform .15s}tr.grp[aria-expanded=true] .cv{transform:rotate(90deg)}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.chip{display:inline-flex;align-items:center;border:2px solid var(--ink);border-radius:16px;padding:3px 10px;font-size:12px;font-weight:800;cursor:pointer;user-select:none}.chip .dot{margin-right:6px}.chip.off{opacity:.4;text-decoration:line-through}
 .rcs{display:flex;gap:8px;margin:0 0 10px}.rc{flex:1;min-width:0;border:2px solid var(--ink);border-radius:14px;padding:8px 4px;text-align:center;cursor:pointer;background:var(--card)}
 .rc span{display:block;font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;opacity:.8}.rc b{display:block;font:900 22px 'Playfair Display',Georgia,serif;line-height:1.25}.rc small{display:block;font-size:11px;font-weight:700;opacity:.8}
 .rc.on{background:var(--ink);color:var(--bg)}
+.mi{display:block;color:var(--g);font-size:9px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;line-height:1.2;margin-top:1px}
+.seg{display:flex;border:2px solid var(--ink);border-radius:20px;overflow:hidden;margin:0 0 10px}
+.seg button{flex:1;width:auto;border:0;border-radius:0;background:transparent;color:var(--ink);padding:8px 10px;font-size:12px;letter-spacing:.8px}
+.seg button.on{background:var(--ink);color:var(--bg)}.seg button:active{transform:none}
 </style>
 </head>
 <body>
@@ -105,7 +110,11 @@ const r0 = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const median = a => { const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : 0; };
 const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-let user = lsGet('mq_user', ''), SN = 0, taps = 0, MYDAYS = [], TRHID = {};
+/* small two-way switch used for Average/Leader and Speed/Problems solved */
+const seg = (id, opts, cur) => '<div class="seg" id="' + id + '" role="group">' + opts.map(([v, l]) => '<button data-m="' + v + '" aria-pressed="' + (v === cur) + '" class="' + (v === cur ? 'on' : '') + '">' + l + '</button>').join('') + '</div>';
+const segSet = (id, m) => document.querySelectorAll('#' + id + ' button').forEach(b => { b.classList.toggle('on', b.dataset.m === m); b.setAttribute('aria-pressed', b.dataset.m === m); });
+const segBind = (id, fn) => { const e = $('#' + id); if (e) e.onclick = ev => { const b = ev.target.closest('button'); if (b) fn(b.dataset.m); }; };
+let user = lsGet('mq_user', ''), SN = 0, taps = 0, MYDAYS = [], TRHID = {}, CMPM = lsGet('mq_cmp', 'avg') === 'lead' ? 'lead' : 'avg';
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
 const dAgo = k => { const d = new Date(today + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - k); return d.toISOString().slice(0, 10); };
 const isMe = n => n.toLowerCase() === user.toLowerCase();
@@ -198,23 +207,44 @@ function streak(dates) {
   const s = new Set(dates); const d = new Date(today + 'T12:00:00Z'); if (!s.has(today)) d.setUTCDate(d.getUTCDate() - 1);
   let n = 0; while (s.has(d.toISOString().slice(0, 10))) { n++; d.setUTCDate(d.getUTCDate() - 1); } return n;
 }
+/* Most improved player over the last 5 days. Each score is divided by that day's median score (so easy and hard days
+   are fair), then the player's earlier days are compared with their later days. Needs 2+ days played. Returns a lowercase name or null. */
+function mostImproved(rows) {
+  if (!rows || !rows.length) return null;
+  const byDay = {}, by = {}, med = {};
+  rows.forEach(r => { (byDay[r.quiz_date] = byDay[r.quiz_date] || []).push(+r.score); });
+  Object.keys(byDay).forEach(d => { med[d] = median(byDay[d]) || 1; });
+  rows.forEach(r => { const k = r.username.toLowerCase(), o = by[k] = by[k] || { k, v: [] }; o.v.push([r.quiz_date, +r.score / med[r.quiz_date]]); });
+  let best = null;
+  Object.values(by).forEach(o => {
+    if (o.v.length < 2) return;
+    o.v.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+    const k = o.v.length >> 1, m = a => avg(a.map(z => z[1])), e = m(o.v.slice(0, k)), l = m(o.v.slice(-k)), p = (e - l) / e;
+    if (p > 0.02 && (!best || p > best.p)) best = { k: o.k, p };
+  });
+  return best ? best.k : null;
+}
 async function home() {
   shell('<p class="mut c">Loading…</p>');
-  let tr, wk, md, cp;
+  let tr, wk, md, cp, ld, r5;
   try {
     if ((SUPABASE_URL.startsWith('PASTE') || SUPABASE_KEY.startsWith('PASTE'))) throw new Error('Not set up yet: add your Supabase key to config.js.');
     const post = (fn, o) => api('rpc/' + fn, { method: 'POST', body: JSON.stringify(o) }).catch(() => null);
-    [, tr, wk, md, cp] = await Promise.all([
+    [, tr, wk, md, cp, ld, r5] = await Promise.all([
       loadCfg(),
       api('scores?select=username,score,total_seconds,misses&quiz_date=eq.' + today + '&order=score.asc&limit=1000'),
       post('home_week', { d0: dAgo(6) }),
       post('home_me', { p_user: user, d0: dAgo(30) }),
-      post('home_compare', { p_user: user, d0: dAgo(30) })
+      post('home_compare', { p_user: user, d0: dAgo(30) }),
+      post('home_leader', { d0: dAgo(30) }),
+      api('scores?select=username,quiz_date,score&quiz_date=gte.' + dAgo(4) + '&order=quiz_date.asc&limit=1000').catch(() => null)
     ]);
   } catch (e) {
     shell('<div class="card"><b>Can’t reach the scoreboard.</b><p class="mut" style="margin:6px 0 0">' + esc(e.message) + '</p></div><button class="blue" id="pr">Practice anyway</button>');
     $('#pr').onclick = () => practice(); return;
   }
+  const mi = mostImproved(r5);
+  const nameTag = n => esc(n) + (mi && n.toLowerCase() === mi ? '<span class="mi">▲ Most improved</span>' : '');
   const mine = tr.find(r => isMe(r.username));
   MYDAYS = (md || []).map(r => ({ d: r.qdate, s: +r.sc, rank: +r.rk, n: +r.players, med: +r.med }));
   const dts = MYDAYS.map(x => x.d); if (mine && !dts.includes(today)) dts.push(today);
@@ -225,25 +255,37 @@ async function home() {
   else h += '<div class="kick">TODAY’S FIGURING</div><div class="big">' + nq + ' questions</div><p class="mut" style="margin-top:6px">Same set for every mate. Wrong answers add ' + CFG.penalty + ' s. One scored try per day.</p><button id="play">Start today’s quiz</button>';
   h += '</div><button class="blue" id="pr">Practice<small>and tips &amp; tricks</small></button>';
   h += '<h2>Today’s leaderboard</h2><div class="card">' + (tr.length ? '<table><tr><th>#</th><th>Name</th><th class="n">Score</th><th class="n">Wrong</th></tr>' +
-    tr.map((r, i) => '<tr class="' + (isMe(r.username) ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + esc(r.username) + '</td><td class="n">' + f1(+r.score) + ' s</td><td class="n">' + r.misses + '</td></tr>').join('') + '</table>' : '<p class="mut" style="margin:0">No scores yet today. Be the first.</p>') + '</div>';
+    tr.map((r, i) => '<tr class="' + (isMe(r.username) ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + nameTag(r.username) + '</td><td class="n">' + f1(+r.score) + ' s</td><td class="n">' + r.misses + '</td></tr>').join('') + '</table>' : '<p class="mut" style="margin:0">No scores yet today. Be the first.</p>') + '</div>';
   const wl = (wk || []).map(x => ({ n: x.uname, a: +x.avg_score, p: +x.days }));
-  h += '<h2>Last 7 days</h2><div class="card">' + (wk === null ? '<p class="mut" style="margin:0">Not available yet. It appears once the latest database update has been installed.</p>' : wl.length ? '<table><tr><th>#</th><th>Name</th><th class="n">Average</th><th class="n">Days</th></tr>' +
-    wl.map((r, i) => '<tr class="' + (isMe(r.n) ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + esc(r.n) + '</td><td class="n">' + f1(r.a) + ' s</td><td class="n">' + r.p + '</td></tr>').join('') + '</table>' : '<p class="mut" style="margin:0">Shows players with at least 2 days this week.</p>') + '</div>';
+  h += '<div class="card"><details><summary>Last 7 days</summary><div>' + (wk === null ? '<p class="mut" style="margin:0">Not available yet. It appears once the latest database update has been installed.</p>' : wl.length ? '<table><tr><th>#</th><th>Name</th><th class="n">Average</th><th class="n">Days</th></tr>' +
+    wl.map((r, i) => '<tr class="' + (isMe(r.n) ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + nameTag(r.n) + '</td><td class="n">' + f1(r.a) + ' s</td><td class="n">' + r.p + '</td></tr>').join('') + '</table>' : '<p class="mut" style="margin:0">Shows players with at least 2 days this week.</p>') + '</div></details></div>';
   h += '<h2>My progress</h2>';
+  let drawCmp = null;
   if (md === null) h += '<div class="card"><p class="mut" style="margin:0">Progress isn’t available yet. It appears once the latest database update has been installed.</p></div>';
   else if (!MYDAYS.length) h += '<div class="card"><p class="mut" style="margin:0">Play a daily quiz to start tracking your progress against the field.</p></div>';
   else {
     if (MYDAYS.length > 1) h += '<div class="card">' + lineChart([{ v: MYDAYS.map(x => x.med), c: 'var(--mut)' }, { v: MYDAYS.map(x => x.s), c: 'var(--g)' }], MYDAYS.map(x => x.d.slice(5)), 'Your score versus the median player', 'sec') + '<p class="mut" style="margin:4px 0 0"><span style="color:var(--g)">Red</span> is you, grey is the median player. Lower is better.</p></div>';
     h += '<div class="card"><details><summary>Day by day</summary><div><table><tr><th>Day</th><th class="n">You</th><th class="n">Median</th><th class="n">Rank</th></tr>' + MYDAYS.slice().reverse().slice(0, 14).map(x => '<tr><td>' + x.d.slice(5) + '</td><td class="n">' + f1(x.s) + ' s</td><td class="n">' + f1(x.med) + ' s</td><td class="n">' + x.rank + '/' + x.n + '</td></tr>').join('') + '</table></div></details></div>';
-    const cmp = (cp || []).filter(r => +r.my_n > 0 && CATN[r.cat]).map(r => { const a = +r.my_avg, b = +r.all_avg; return { k: r.cat, a, b, d: a - b }; }).sort((x, y) => y.d - x.d);
-    window._worst = cmp[0] && cmp[0].d > 0.05 ? cmp[0].k : null;
-    h += '<h2>How you compare to the average</h2><div class="card"><table><tr><th>Type</th><th class="n">You</th><th class="n">Average</th><th class="n">Difference</th></tr>' + cmp.map(r => '<tr><td>' + CATN[r.k] + '</td><td class="n">' + f1(r.a) + ' s</td><td class="n">' + f1(r.b) + ' s</td><td class="n ' + (r.d > 0.05 ? 'warn' : r.d < -0.05 ? 'good' : '') + '">' + (r.d > 0.05 ? '+' : r.d < -0.05 ? '−' : '') + f1(Math.abs(r.d)) + ' s</td></tr>').join('') + '</table><p class="mut" style="margin:8px 0 0">Average seconds per question over the last 30 days, compared with all players. <span class="warn">+ red</span> is slower than average and <span class="good">− green</span> is faster.</p>' + (window._worst ? '<button class="ghost sm" id="tp" style="margin-top:10px">Tips for ' + CATN[window._worst] + '</button>' : '') + '</div>';
+    const cmpRows = (cp || []).filter(r => +r.my_n > 0 && CATN[r.cat]);
+    const LD = {}; (ld || []).forEach(r => { LD[r.cat] = { a: +r.lead_avg, n: r.lead_name }; });
+    h += '<h2>How you compare</h2><div class="card">' + seg('cmpseg', [['avg', 'Average'], ['lead', 'Leader']], CMPM) + '<div id="cmpb"></div></div>';
+    drawCmp = m => {
+      const lead = m === 'lead';
+      const cmp = cmpRows.map(r => { const a = +r.my_avg, o = lead ? LD[r.cat] : { a: +r.all_avg }; return o ? { k: r.cat, a, b: o.a, d: a - o.a, who: lead ? o.n : null } : null; }).filter(Boolean).sort((x, y) => y.d - x.d);
+      const worst = cmp[0] && cmp[0].d > 0.05 ? cmp[0].k : null;
+      let b;
+      if (lead && ld === null) b = '<p class="mut" style="margin:0">Leader comparison appears once the latest database update has been installed.</p>';
+      else if (!cmp.length) b = '<p class="mut" style="margin:0">No ' + (lead ? 'leader' : 'average') + ' data yet.</p>';
+      else b = '<table><tr><th>Type</th><th class="n">You</th><th class="n">' + (lead ? 'Leader' : 'Average') + '</th><th class="n">Difference</th></tr>' + cmp.map(r => '<tr><td>' + CATN[r.k] + '</td><td class="n">' + f1(r.a) + ' s</td><td class="n">' + f1(r.b) + ' s' + (r.who ? '<span class="mut" style="display:block;font-size:10px;line-height:1.2">' + (isMe(r.who) ? 'you' : esc(r.who)) + '</span>' : '') + '</td><td class="n ' + (r.d > 0.05 ? 'warn' : r.d < -0.05 ? 'good' : '') + '">' + (r.d > 0.05 ? '+' : r.d < -0.05 ? '−' : '') + f1(Math.abs(r.d)) + ' s</td></tr>').join('') + '</table><p class="mut" style="margin:8px 0 0">Average seconds per question over the last 30 days, compared with ' + (lead ? 'the fastest player in each type (at least 3 answers)' : 'all players') + '. <span class="warn">+ red</span> is slower and <span class="good">− green</span> is faster.</p>' + (worst ? '<button class="ghost sm" id="tp" style="margin-top:10px">Tips for ' + CATN[worst] + '</button>' : '');
+      $('#cmpb').innerHTML = b; segSet('cmpseg', m);
+      if ($('#tp')) $('#tp').onclick = () => tips(TOPICOF[worst], true);
+    };
   }
   h += '<button class="ghost" id="mr" style="width:100%;margin-top:18px">Daily calendar reminder</button>';
   shell(h);
+  if (drawCmp) { drawCmp(CMPM); segBind('cmpseg', m => { CMPM = m; lsSet('mq_cmp', m); drawCmp(m); }); }
   $('#mr').onclick = () => more();
   if ($('#rv')) $('#rv').onclick = () => review(today);
-  if ($('#tp')) $('#tp').onclick = () => tips(TOPICOF[window._worst], true);
   $('#pr').onclick = () => practice();
   if ($('#play')) $('#play').onclick = () => {
     const Q = makeQuiz(today);
@@ -348,12 +390,13 @@ function ensureSync() {
   })();
   return SYNC[lk];
 }
+/* "Recent" (fields n30, t30, a30) now means the last 5 practice days in the rows given, not 30 calendar days. */
 function pstats(rows) {
-  const c30 = dAgo(30), o = {};
+  const c5 = rows.length > 5 ? rows[rows.length - 5].d : '0000-00-00', o = {};
   rows.forEach(r => Object.entries(r.c).forEach(([k, [n, a]]) => {
     const s = o[k] = o[k] || { c: k, n: 0, t: 0, n30: 0, t30: 0, days: [] };
     s.n += n; s.t += n * a; s.days.push([r.d, n, a]);
-    if (r.d >= c30) { s.n30 += n; s.t30 += n * a; }
+    if (r.d >= c5) { s.n30 += n; s.t30 += n * a; }
   }));
   Object.values(o).forEach(s => { s.a = s.t / s.n; s.a30 = s.n30 ? s.t30 / s.n30 : null; });
   return o;
@@ -403,7 +446,7 @@ async function practice(banner) {
   const R = practiceRows(), st = pstats(R), list = Object.values(st);
   const cur = s => s.n30 >= 3 ? s.a30 : s.a;
   const opn = { '+': 'Addition', '-': 'Subtraction', '×': 'Multiplication', '÷': 'Division' };
-  let drawTrend = null;
+  let drawTrend = null, drawSp = null;
   let x = '<button class="ghost sm" id="back">← Back</button><h2 style="margin-top:12px">Practice</h2><button id="go">Start practice<small>Timed round · ' + (P.secs % 60 ? P.secs + ' seconds' : P.secs / 60 + ' min') + '</small></button><button class="blue" id="tt" style="margin-top:10px">Multiplication table test<small>' + ttMeta('mul') + '</small></button><button class="blue" id="dt" style="margin-top:10px">Division table test<small>' + ttMeta('div') + '</small></button><button class="ghost" id="wk" style="margin-top:10px;width:100%">Weak facts drill<small>' + wkMeta() + '</small></button><button class="ghost" id="tl" style="margin-top:10px;width:100%">Tips and tricks library</button>';
   if (banner && banner.msg) x += '<div class="card" style="margin-top:12px">' + esc(banner.msg) + '</div>'; else if (banner) x += '<div class="card pop" style="margin-top:12px"><b>Last session: ' + banner.n + ' problems, ' + f1(banner.a) + ' s average</b><p class="mut" style="margin:6px 0 0">Slowest: ' + banner.slow.map(s => esc(s.x) + ' (' + f1(s.t) + ' s)').join(', ') + '</p></div>';
   x += '<div class="card" style="margin-top:12px"><details id="pset"' + (lsGet('mq_setopen', false) ? ' open' : '') + '><summary>Settings</summary><div>' + Object.keys(opn).map(o => '<label class="row2"><span>' + opn[o] + '</span><input type="checkbox" class="op" value="' + o + '"' + (P.ops.includes(o) ? ' checked' : '') + '></label>').join('') +
@@ -424,20 +467,26 @@ async function practice(banner) {
       tb += '<tr' + (sub.length ? ' class="grp" data-g="' + id + '" role="button" tabindex="0" aria-expanded="false"' : '') + '><td><span class="cv">' + (sub.length ? '▸' : '') + '</span><i class="dot" style="background:' + gcol(s.c) + '"></i>' + esc(s.c) + '</td>' + tdv(s) + '</tr>';
       sub.forEach(z => { tb += '<tr class="sub" data-p="' + id + '" hidden><td>' + z.c[0] + parseInt(z.c.slice(1)) + '</td>' + tdv(z) + '</tr>'; });
     });
-    x += '<h2>Practice totals</h2><div class="stats"><div><b>' + totN.toLocaleString('en-GB') + '</b>Questions</div><div><b>' + f1(totT / totN) + ' s</b>Lifetime avg</div><div><b>' + (n30 ? f1(t30 / n30) + ' s' : '–') + '</b>Last 30 days</div></div>' +
-      '<div class="card"><details><summary>Totals by category</summary><div><table id="ctab"><tr><th>Type</th><th class="n">Questions</th><th class="n">Lifetime</th><th class="n">30 days</th></tr>' + tb + '</table><p class="mut" style="margin:8px 0 0">Tap Multiplication facts or Division facts to see each table.</p></div></details>' +
+    x += '<h2>Practice totals</h2><div class="stats"><div><b>' + totN.toLocaleString('en-GB') + '</b>Questions</div><div><b>' + f1(totT / totN) + ' s</b>Lifetime avg</div><div><b>' + (n30 ? f1(t30 / n30) + ' s' : '–') + '</b>Last 5 days played</div></div>' +
+      '<div class="card"><details><summary>Totals by category</summary><div><table id="ctab"><tr><th>Type</th><th class="n">Questions</th><th class="n">Lifetime</th><th class="n">Last 5</th></tr>' + tb + '</table><p class="mut" style="margin:8px 0 0">“Last 5” is your 5 most recent practice days. Tap Multiplication facts or Division facts to see each table.</p></div></details>' +
       '<details><summary>Recent practice days</summary><div><table><tr><th>Date</th><th class="n">Solved</th><th class="n">Avg</th></tr>' + R.slice(-14).reverse().map(r => { const [n, a] = dayAvg(r); return '<tr><td>' + esc(r.d.slice(5)) + '</td><td class="n">' + n + '</td><td class="n">' + f1(a) + ' s</td></tr>'; }).join('') + '</table><p class="mut" style="margin:8px 0 0">' + (synced ? 'Saved to your name, so your practice history follows you to any device.' : 'Couldn’t reach the history database, so this shows what is saved on this device. New rounds upload automatically once you’re back online.') + '</p></div></details></div>';
     const slow = list.filter(s => s.n >= 3).sort((a, b) => cur(b) - cur(a)).slice(0, 5);
     if (slow.length) {
-      x += '<h2>Where you’re slowest</h2><div class="card"><table><tr><th>Type</th><th class="n">30 days</th><th class="n">Lifetime</th><th class="n">Tips</th></tr>' + slow.map(s => '<tr><td>' + esc(s.c) + '</td><td class="n warn">' + (s.a30 == null ? '–' : f1(s.a30) + ' s') + '</td><td class="n">' + f1(s.a) + ' s</td><td class="n"><a href="#" class="tl" data-c="' + esc(s.c) + '">Tips</a></td></tr>').join('') + '</table><p class="mut" style="margin:8px 0 0">Ranked by your last 30 days when you have at least 3 answers there, otherwise by lifetime.</p></div>' +
-        slow.slice(0, 3).map(r => '<div class="tip"><b>' + esc(r.c) + '</b>' + esc(tipFor(r.c)) + '<details class="more"><summary>More tips: ' + TOPIC[topicOf(r.c)] + '</summary>' + tipsHtml(topicOf(r.c)) + '</details></div>').join('');
+      x += '<h2>Where you’re slowest</h2><div class="card"><table id="stab"><tr><th>Type</th><th class="n">Last 5</th><th class="n">Lifetime</th></tr>' + slow.map(s => '<tr class="grp" role="button" tabindex="0" aria-expanded="false"><td><span class="cv">▸</span>' + esc(s.c) + '</td><td class="n warn">' + (s.a30 == null ? '–' : f1(s.a30) + ' s') + '</td><td class="n">' + f1(s.a) + ' s</td></tr>' +
+        '<tr class="xr" hidden><td colspan="3">' + esc(tipFor(s.c)) + '<a href="#" class="tl" data-c="' + esc(s.c) + '" style="display:block;margin-top:8px">More tips: ' + TOPIC[topicOf(s.c)] + ' →</a></td></tr>').join('') + '</table><p class="mut" style="margin:8px 0 0">Tap a row for a quick tip. Ranked by your last 5 practice days when you have at least 3 answers there, otherwise by lifetime.</p></div>';
     }
     const imp = list.filter(s => s.n >= 6 && s.days.length > 1).map(s => { const k = s.days.length >> 1, w = a => a.reduce((p, z) => p + z[1] * z[2], 0) / a.reduce((p, z) => p + z[1], 0), e = w(s.days.slice(0, k)), l = w(s.days.slice(-k)); return { c: s.c, e, l, p: (e - l) / e }; }).filter(r => r.p > 0.05).sort((a, b) => b.p - a.p).slice(0, 3);
     x += '<h2>Greatest improvement</h2><div class="card">' + (imp.length ? '<table><tr><th>Type</th><th class="n">Before</th><th class="n">Now</th></tr>' + imp.map(r => '<tr><td>' + esc(r.c) + '</td><td class="n">' + f1(r.e) + ' s</td><td class="n good">' + f1(r.l) + ' s (−' + Math.round(r.p * 100) + '%)</td></tr>').join('') + '</table>' : '<p class="mut" style="margin:0">Keep practicing. Improvements show up once a category has 6 or more answers over at least 2 days.</p>') + '</div>';
     if (R.length > 1) {
       const RC = R.slice(-60), lab = RC.map(r => r.d.slice(5));
-      x += '<h2>Speed over time</h2><div class="card">' + lineChart([{ v: RC.map(r => dayAvg(r)[1]), c: 'var(--g)' }], lab, 'Average seconds per problem by practice day', 'sec') + '<p class="mut" style="margin:4px 0 0">Average seconds per problem, one point per practice day (last 60). Lower is better.</p></div>' +
-        '<h2>Problems solved</h2><div class="card">' + lineChart([{ v: RC.map(r => dayAvg(r)[0]), c: 'var(--b)' }], lab, 'Problems solved per practice day', 'count', true) + '<p class="mut" style="margin:4px 0 0">Compare days of the same length. Higher is better.</p></div>';
+      /* one chart, switch between speed and problems solved */
+      x += '<h2>Speed over time</h2><div class="card">' + seg('spseg', [['sec', 'Speed'], ['cnt', 'Problems solved']], 'sec') + '<div id="spc"></div></div>';
+      drawSp = m => {
+        const cnt = m === 'cnt';
+        $('#spc').innerHTML = lineChart([{ v: RC.map(r => dayAvg(r)[cnt ? 0 : 1]), c: cnt ? 'var(--b)' : 'var(--g)' }], lab, cnt ? 'Problems solved per practice day' : 'Average seconds per problem by practice day', cnt ? 'count' : 'sec', cnt) +
+          '<p class="mut" style="margin:4px 0 0">' + (cnt ? 'Problems solved on each practice day (last 60). Compare days of the same length. Higher is better.' : 'Average seconds per problem, one point per practice day (last 60). Lower is better.') + '</p>';
+        segSet('spseg', m);
+      };
       /* one chart, one coloured line per group; tap a name to hide or show it */
       const TD = R.slice(-30), TG = groupRows(TD), tlab = TD.map(r => r.d.slice(5));
       x += '<h2>Trend by category</h2><div class="card" id="trc"></div>';
@@ -463,6 +512,18 @@ async function practice(banner) {
     ct.onclick = e => { const r = e.target.closest('tr.grp'); if (r) flip(r); };
     ct.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { const r = e.target.closest('tr.grp'); if (r) { e.preventDefault(); flip(r); } } };
   }
+  /* "Where you're slowest": tap a row to open its tip; only one row is open at a time */
+  const stb = $('#stab');
+  if (stb) {
+    const open = r => {
+      const o = r.getAttribute('aria-expanded') !== 'true';
+      stb.querySelectorAll('tr.grp').forEach(z => { z.setAttribute('aria-expanded', 'false'); z.nextElementSibling.hidden = true; });
+      if (o) { r.setAttribute('aria-expanded', 'true'); r.nextElementSibling.hidden = false; }
+    };
+    stb.onclick = e => { if (e.target.closest('a')) return; const r = e.target.closest('tr.grp'); if (r) open(r); };
+    stb.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { const r = e.target.closest('tr.grp'); if (r) { e.preventDefault(); open(r); } } };
+  }
+  if (drawSp) { drawSp('sec'); segBind('spseg', drawSp); }
   if (drawTrend) {
     drawTrend();
     const tgl = c => { TRHID[c.dataset.g] = !TRHID[c.dataset.g]; drawTrend(); };
@@ -639,19 +700,30 @@ async function review(date) {
   try { day = await api('scores?select=username,score,misses,total_seconds,detail&quiz_date=eq.' + date + '&order=score.asc&limit=1000'); }
   catch (e) { shell('<div class="card"><b>Couldn’t load that day.</b><p class="mut" style="margin:6px 0 0">' + esc(e.message) + '</p></div><button id="b">Back</button>'); $('#b').onclick = home; return; }
   const me = day.find(r => isMe(r.username)); if (!me) return home();
-  const d = me.detail || [], regen = makeQuiz(date);
+  const d = me.detail || [], regen = makeQuiz(date), lead = day[0], isLead = lead === me, ldd = lead.detail || [];
   const rows = d.map((e, i) => {
     const q = e.x || (regen[i] && regen[i].c === e.c ? regen[i].t : null);
-    const xs = day.map(r => r.detail && r.detail[i]).filter(z => z && z.c === e.c && (!z.x || !e.x || z.x === e.x)).map(z => z.t), a = xs.length ? avg(xs) : null;
-    return { i, q, e, a, df: a == null ? null : e.t - a };
+    const same = z => z && z.c === e.c && (!z.x || !e.x || z.x === e.x);
+    const xs = day.map(r => r.detail && r.detail[i]).filter(same).map(z => z.t), a = xs.length ? avg(xs) : null;
+    const lz = ldd[i], l = same(lz) ? lz.t : null;
+    return { i, q, e, a, l };
   });
-  const faster = rows.filter(r => r.df != null && r.df < -0.05).length;
   shell('<button class="ghost sm" id="back">← Back</button><h2 style="margin-top:12px">Review your answers</h2><select id="rd" aria-label="Which day">' + dates.map(x => '<option value="' + x + '"' + (x === date ? ' selected' : '') + '>' + x + (x === today ? ' (today)' : '') + '</option>').join('') + '</select>' +
-    '<div class="card"><b>Score ' + f1(+me.score) + ' s · rank ' + (day.indexOf(me) + 1) + ' of ' + day.length + '</b><p class="mut" style="margin:6px 0 0">You were faster than the average on ' + faster + ' of ' + rows.length + ' questions.</p></div>' +
-    '<div class="card"><table class="rv"><tr><th>#</th><th>Question</th><th class="n">You</th><th class="n">Avg</th><th class="n">+/−</th></tr>' + rows.map(r => '<tr><td>' + (r.i + 1) + '</td><td>' + (r.q ? esc(r.q) + (ansOf(r.q) !== '' ? ' = ' + ansOf(r.q) : '') : esc(CATN[r.e.c] || r.e.c)) + '</td><td class="n">' + f1(r.e.t) + (r.e.m ? '*' : '') + '</td><td class="n">' + (r.a == null ? '–' : f1(r.a)) + '</td><td class="n ' + (r.df > 0.05 ? 'warn' : r.df < -0.05 ? 'good' : '') + '">' + (r.df == null ? '–' : (r.df > 0.05 ? '+' : r.df < -0.05 ? '−' : '') + f1(Math.abs(r.df))) + '</td></tr>').join('') + '</table>' +
-    '<p class="mut" style="margin:8px 0 0">Times are in seconds. * means a wrong answer came first. The average is every player that day. <span class="warn">+ red</span> is slower than average, <span class="good">− green</span> is faster.</p></div>');
+    '<div class="card"><b>Score ' + f1(+me.score) + ' s · rank ' + (day.indexOf(me) + 1) + ' of ' + day.length + '</b><p class="mut" id="rvs" style="margin:6px 0 0"></p></div>' +
+    seg('rvseg', [['avg', 'Average'], ['lead', 'Leader']], CMPM) + '<div class="card" id="rvt"></div>');
+  const draw = m => {
+    CMPM = m; lsSet('mq_cmp', m); segSet('rvseg', m);
+    const L = m === 'lead', key = L ? 'l' : 'a', who = L ? 'the leader' : 'the average';
+    const rs = rows.map(r => ({ ...r, v: r[key], df: r[key] == null ? null : r.e.t - r[key] }));
+    const faster = rs.filter(r => r.df != null && r.df < -0.05).length;
+    $('#rvs').textContent = L ? (isLead ? 'You were the leader that day, so the leader column matches your own times.' : 'You were faster than ' + lead.username + ', the leader, on ' + faster + ' of ' + rs.length + ' questions.') : 'You were faster than the average on ' + faster + ' of ' + rs.length + ' questions.';
+    $('#rvt').innerHTML = '<table class="rv"><tr><th>#</th><th>Question</th><th class="n">You</th><th class="n">' + (L ? 'Lead' : 'Avg') + '</th><th class="n">+/−</th></tr>' + rs.map(r => '<tr><td>' + (r.i + 1) + '</td><td>' + (r.q ? esc(r.q) + (ansOf(r.q) !== '' ? ' = ' + ansOf(r.q) : '') : esc(CATN[r.e.c] || r.e.c)) + '</td><td class="n">' + f1(r.e.t) + (r.e.m ? '*' : '') + '</td><td class="n">' + (r.v == null ? '–' : f1(r.v)) + '</td><td class="n ' + (r.df > 0.05 ? 'warn' : r.df < -0.05 ? 'good' : '') + '">' + (r.df == null ? '–' : (r.df > 0.05 ? '+' : r.df < -0.05 ? '−' : '') + f1(Math.abs(r.df))) + '</td></tr>').join('') + '</table>' +
+      '<p class="mut" style="margin:8px 0 0">Times are in seconds. * means a wrong answer came first. ' + (L ? 'The leader is ' + esc(lead.username) + ', who had the best score that day.' : 'The average is every player that day.') + ' <span class="warn">+ red</span> is slower than ' + who + ', <span class="good">− green</span> is faster.</p>';
+  };
   $('#back').onclick = home;
   $('#rd').onchange = e => review(e.target.value);
+  segBind('rvseg', draw);
+  draw(CMPM);
 }
 function install() {
   const ua = navigator.userAgent, and = /Android/.test(ua), ios = !and;
